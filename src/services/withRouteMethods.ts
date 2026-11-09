@@ -143,6 +143,7 @@ export function withRouteMethods<TRoute extends Route>(route: TRoute, hooks: Int
   }
 
   const rejectionMethods = {
+    addLoader,
     setTitle,
     onRejection,
     onBeforeRouteEnter,
