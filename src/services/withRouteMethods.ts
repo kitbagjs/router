@@ -145,6 +145,12 @@ export function withRouteMethods<TRoute extends Route>(route: TRoute, hooks: Int
   const rejectionMethods = {
     setTitle,
     onRejection,
+    onBeforeRouteEnter,
+    onBeforeRouteUpdate,
+    onBeforeRouteLeave,
+    onAfterRouteEnter,
+    onAfterRouteUpdate,
+    onAfterRouteLeave,
   }
 
   function getMethods(): typeof routeMethods | typeof rejectionMethods {
