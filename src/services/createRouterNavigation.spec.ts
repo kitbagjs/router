@@ -1,3 +1,4 @@
+import { flushPromises } from '@vue/test-utils'
 import { assert, expect, test, vi } from 'vitest'
 import { createRouterNavigation } from '@/services/createRouterNavigation'
 import { createResolvedRoute } from '@/services/createResolvedRoute'
@@ -100,4 +101,34 @@ test('stop cancels active and pending computations and prevents future activatio
   await navigation.run({ ...createPlan(() => 'stopped'), before, onCommit })
   expect(before).not.toHaveBeenCalled()
   expect(onCommit).not.toHaveBeenCalled()
+})
+
+test('a navigation stopped by its before hook leaves active responses delivered', async () => {
+  const navigation = createRouterNavigation()
+  const failure = Promise.withResolvers<never>()
+  const error = new Error('loader failed')
+  const onResponse = vi.fn()
+  const active = createPlan(() => failure.promise)
+  await navigation.run({ ...active, onResponse })
+
+  await navigation.run({ ...createPlan(() => 'blocked'), before: (controller) => controller.abort() })
+  failure.reject(error)
+  await flushPromises()
+
+  expect(onResponse).toHaveBeenCalledWith({ status: 'ERROR', error, source: 'loader' })
+  expect(navigation.active.value?.route).toBe(active.route)
+})
+
+test('a navigation without a route commits without replacing the active navigation', async () => {
+  const navigation = createRouterNavigation()
+  await navigation.run(createPlan(() => 'active'))
+  const active = navigation.active.value
+  assert(active)
+  const onCommit = vi.fn()
+
+  await navigation.run({ route: null, compute: () => [], onCommit })
+
+  expect(onCommit).toHaveBeenCalledOnce()
+  expect(navigation.active.value).toBe(active)
+  expect(active.store.abandoned).toBe(false)
 })

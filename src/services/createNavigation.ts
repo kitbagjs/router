@@ -52,14 +52,14 @@ export function createNavigation<TResolved extends ResolvedRoute>({ route, compu
       return
     }
 
-    activate(navigation)
-    store.activate((response) => {
-      if (controller.signal.aborted) {
-        return
-      }
+    if (!route) {
+      onCommit([], controller)
 
-      return onResponse?.(response)
-    })
+      return
+    }
+
+    activate(navigation)
+    store.activate(onResponse)
     const work = compute()
     onCommit(work, controller)
   }
