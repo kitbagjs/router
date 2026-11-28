@@ -31,10 +31,15 @@ test('shares the route load between consumers', async () => {
   const route = createRoute({ name: 'user', path: '/' }).addLoader(loader, { name: 'user' })
   const router = createRouter([route], { initialUrl: '/' })
   await router.start()
-  const { imported, attached } = mountConsumer(router, () => ({
-    imported: useLoader(loader),
-    attached: useLoader(createRouterAssets(router).useRoute('user').loaders.user),
-  }))
+  const { useRoute } = createRouterAssets(router)
+  const { imported, attached } = mountConsumer(router, () => {
+    const { loaders } = useRoute('user')
+
+    return {
+      imported: useLoader(loader),
+      attached: useLoader(loaders.user),
+    }
+  })
 
   expect(imported.loading.value).toBe(true)
   pending.resolve('loaded')
@@ -111,7 +116,12 @@ test('reads the selected named attachment', async () => {
     .addLoader(loader, { name: 'second' })
   const router = createRouter([route], { initialUrl: '/' })
   await router.start()
-  const selected = mountConsumer(router, () => useLoader(createRouterAssets(router).useRoute('home').loaders.second))
+  const { useRoute } = createRouterAssets(router)
+  const selected = mountConsumer(router, () => {
+    const { loaders } = useRoute('home')
+
+    return useLoader(loaders.second)
+  })
 
   expect(selected.data.value).toBe(2)
 })
@@ -420,10 +430,15 @@ test('reads inline default and named loaders inherited from matched routes', asy
     .addLoader(() => [1, 2], { name: 'posts' })
   const router = createRouter([child], { initialUrl: '/parent/child' })
   await router.start()
-  const { inherited, posts } = mountConsumer(router, () => ({
-    inherited: useLoader(createRouterAssets(router).useRoute('child').loaders.default),
-    posts: useLoader(createRouterAssets(router).useRoute('child').loaders.posts),
-  }))
+  const { useRoute } = createRouterAssets(router)
+  const { inherited, posts } = mountConsumer(router, () => {
+    const { loaders } = useRoute('child')
+
+    return {
+      inherited: useLoader(loaders.default),
+      posts: useLoader(loaders.posts),
+    }
+  })
 
   await flushPromises()
   expect(inherited.data.value).toBe('parent')
@@ -437,7 +452,12 @@ test('updates inline loader data when params or query change', async () => {
     .addLoader((route) => load(route.params.id, route.query.get('page')))
   const router = createRouter([route], { initialUrl: '/1?page=a' })
   await router.start()
-  const result = mountConsumer(router, () => useLoader(createRouterAssets(router).useRoute('route').loaders.default))
+  const { useRoute } = createRouterAssets(router)
+  const result = mountConsumer(router, () => {
+    const { loaders } = useRoute('route')
+
+    return useLoader(loaders.default)
+  })
   await flushPromises()
   expect(result.data.value).toBe('1:a')
 
@@ -458,7 +478,12 @@ test('reads the default loader independently of default view props', async () =>
     .addLoader(() => 'loader')
   const router = createRouter([route], { initialUrl: '/' })
   await router.start()
-  const result = mountConsumer(router, () => useLoader(createRouterAssets(router).useRoute('route').loaders.default))
+  const { useRoute } = createRouterAssets(router)
+  const result = mountConsumer(router, () => {
+    const { loaders } = useRoute('route')
+
+    return useLoader(loaders.default)
+  })
 
   await flushPromises()
   expect(result.data.value).toBe('loader')
@@ -507,7 +532,12 @@ test('reads hydrated data without rerunning the loader', async () => {
   const route = createRoute({ name: 'home', path: '/' }).addLoader(load)
   const router = createRouter([route], { initialUrl: '/' })
   await router.start()
-  const result = mountConsumer(router, () => useLoader(createRouterAssets(router).useRoute('home').loaders.default))
+  const { useRoute } = createRouterAssets(router)
+  const result = mountConsumer(router, () => {
+    const { loaders } = useRoute('home')
+
+    return useLoader(loaders.default)
+  })
 
   await flushPromises()
   expect(result.data.value).toBe('from server')
@@ -806,7 +836,7 @@ test('selects the committed loader before later global after-update hooks run', 
   const result = mountConsumer(router, () => useLoader(loader))
   expect(result.data.value).toBe('first')
   const afterUpdate = vi.fn(() => {
-    expect(createRouterAssets(router).useRoute('page').params.id).toBe('2')
+    expect(router.route).toMatchObject({ name: 'page', params: { id: '2' } })
     expect(result.loading.value).toBe(true)
     expect(result.data.value).toBeUndefined()
   })
