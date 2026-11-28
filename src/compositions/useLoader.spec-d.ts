@@ -12,8 +12,8 @@ test('async definitions infer resolved data for reactive consumption', () => {
 test('router assets infer data from inline route definitions', () => {
   const route = createRoute({ name: 'home' }).addLoader(() => 42, { name: 'count' })
   const router = createRouter([route])
-  assert(router.route.name === 'home')
   const assets = createRouterAssets(router)
 
+  assert(router.route.name === 'home')
   expectTypeOf(assets.useLoader(router.route.loaders.count)).toEqualTypeOf<UseLoader<number>>()
 })
