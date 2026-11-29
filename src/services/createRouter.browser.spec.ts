@@ -90,7 +90,7 @@ describe('options.rejections', () => {
       .addView(component)
 
     const customRejection = createRejection({
-      type: 'CustomRejection',
+      name: 'CustomRejection',
 
       status: 404,
       component: { template: '<div>This is a custom rejection</div>' },

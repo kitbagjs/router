@@ -370,7 +370,7 @@ describe('fallback loaders', () => {
   })
 
   test('rejects navigation with rejections declared by the loader', async () => {
-    const denied = createRejection({ type: 'Denied' })
+    const denied = createRejection({ name: 'Denied' })
     const loader = createLoader({
       context: [denied],
       load: (_route, { reject }) => reject('Denied'),

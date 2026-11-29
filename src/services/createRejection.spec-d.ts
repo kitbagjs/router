@@ -2,9 +2,9 @@ import { expectTypeOf, test } from 'vitest'
 import { createRejection } from '@/services/createRejection'
 
 test('status is optional', () => {
-  createRejection({ type: 'Unauthorized', status: 401 })
+  createRejection({ name: 'Unauthorized', status: 401 })
 
-  createRejection({ type: 'Unauthorized' })
+  createRejection({ name: 'Unauthorized' })
 })
 
 test('both naming options preserve literal inference', () => {
