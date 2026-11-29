@@ -30,6 +30,12 @@ export function stringifyUrl(parts: UrlPartsInput): UrlString {
   return asUrlString(url.toString().replace(new RegExp(`^${FALLBACK_HOST}/*`), '/'))
 }
 
+export function getUrlPath(url: string): string {
+  const { path, query, hash } = parseUrl(url)
+
+  return stringifyUrl({ path, query, hash })
+}
+
 export function parseUrl(value: string): UrlParts {
   const isRelative = !value.startsWith('http')
 

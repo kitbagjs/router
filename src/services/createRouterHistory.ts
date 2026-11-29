@@ -1,6 +1,6 @@
 import { createBrowserHistory, createHashHistory, createMemoryHistory, createPath, History, Update } from '@/services/history'
 import { isBrowser } from '@/utilities/isBrowser'
-import { parseUrl, stringifyUrl } from '@/services/urlParser'
+import { getUrlPath } from '@/services/urlParser'
 
 type NavigationPushOptions = {
   replace?: boolean,
@@ -144,7 +144,7 @@ function createHistory(initialUrl: string, mode: RouterHistoryMode = 'auto'): Hi
     case 'browser':
       return createBrowserHistory()
     case 'memory':
-      return createMemoryHistory({ initialEntries: [stringifyUrl({ ...parseUrl(initialUrl), host: undefined })] })
+      return createMemoryHistory({ initialEntries: [getUrlPath(initialUrl)] })
     case 'hash':
       return createHashHistory()
     default:
