@@ -869,7 +869,7 @@ describe('router.onRejection', () => {
     const onRejection = vi.fn()
 
     const rejection = createRejection({
-      type: 'CustomRejection',
+      name: 'CustomRejection',
 
       status: 404,
       component: { template: '<div>This is a custom rejection</div>' },
@@ -1644,7 +1644,7 @@ describe('router.render response', () => {
   })
 
   test('returns the title of the rejection that rendered', async () => {
-    const locked = createRejection({ type: 'Locked', status: 423, component })
+    const locked = createRejection({ name: 'Locked', status: 423, component })
     const title = vi.fn(() => 'locked')
 
     locked.setTitle(title)
@@ -1661,7 +1661,7 @@ describe('router.render response', () => {
   })
 
   test('a rejection without a title resolves the current route title once', async () => {
-    const locked = createRejection({ type: 'Locked', component })
+    const locked = createRejection({ name: 'Locked', component })
     const route = createRoute({ name: 'route', path: '/' }).addView(component)
     const title = vi.fn(() => 'the title')
 
@@ -1682,7 +1682,7 @@ describe('router.render response', () => {
   test.each(['success', 'reject'] as const)('awaits the async title for a %s response', async (kind) => {
     const pending = Promise.withResolvers<string>()
     const title = vi.fn(() => pending.promise)
-    const locked = createRejection({ type: 'Locked', component })
+    const locked = createRejection({ name: 'Locked', component })
     const route = createRoute({ name: 'route', path: '/' }).addView(component)
 
     route.setTitle(title)
@@ -1716,7 +1716,7 @@ describe('router.render response', () => {
     const title = vi.fn(async () => {
       throw failure
     })
-    const locked = createRejection({ type: 'Locked', component })
+    const locked = createRejection({ name: 'Locked', component })
     const route = createRoute({ name: 'route', path: '/' }).addView(component)
 
     route.setTitle(title)
@@ -1747,7 +1747,7 @@ describe('router.render response', () => {
   })
 
   test('a rejection without a title returns no title', async () => {
-    const locked = createRejection({ type: 'Locked', status: 423, component })
+    const locked = createRejection({ name: 'Locked', status: 423, component })
 
     const route = createRoute({ name: 'route', path: '/' }).addView(component)
 
@@ -1861,7 +1861,7 @@ describe('router.render response', () => {
   })
 
   test('given a rejection that declares a status, returns that status', async () => {
-    const rejection = createRejection({ type: 'Unauthorized', status: 401 })
+    const rejection = createRejection({ name: 'Unauthorized', status: 401 })
     const route = createRoute({ name: 'route', path: '/' }).addView(component)
     const router = createRouter([route], { ssr: true, initialUrl: '/', rejections: [rejection] })
 
@@ -1877,7 +1877,7 @@ describe('router.render response', () => {
   })
 
   test('given a rejection without a status, responds 200', async () => {
-    const rejection = createRejection({ type: 'Locked' })
+    const rejection = createRejection({ name: 'Locked' })
     const route = createRoute({ name: 'route', path: '/' }).addView(component)
     const router = createRouter([route], { ssr: true, initialUrl: '/', rejections: [rejection] })
 
@@ -1893,7 +1893,7 @@ describe('router.render response', () => {
   })
 
   test('given rejectStatus, uses it for a rejection without a status of its own', async () => {
-    const rejection = createRejection({ type: 'Locked' })
+    const rejection = createRejection({ name: 'Locked' })
     const route = createRoute({ name: 'route', path: '/' }).addView(component)
     const router = createRouter([route], { ssr: true, initialUrl: '/', rejections: [rejection], rejectStatus: 403 })
 
@@ -1909,7 +1909,7 @@ describe('router.render response', () => {
   })
 
   test('a rejection status wins over rejectStatus', async () => {
-    const rejection = createRejection({ type: 'Locked', status: 423 })
+    const rejection = createRejection({ name: 'Locked', status: 423 })
     const route = createRoute({ name: 'route', path: '/' }).addView(component)
     const router = createRouter([route], { ssr: true, initialUrl: '/', rejections: [rejection], rejectStatus: 403 })
 

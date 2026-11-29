@@ -136,7 +136,7 @@ describe('rejections', () => {
 
   test('custom rejections are valid', () => {
     const myCustomRejection = createRejection({
-      type: 'MyCustomRejection',
+      name: 'MyCustomRejection',
 
       status: 404,
       component,
@@ -154,7 +154,7 @@ describe('rejections', () => {
 
   test('custom rejections from plugins are valid', () => {
     const myPluginRejection = createRejection({
-      type: 'MyPluginRejection',
+      name: 'MyPluginRejection',
 
       status: 404,
       component,
@@ -181,7 +181,7 @@ describe('options.rejections in hooks', () => {
       .addView(component)
 
     const customRejection = createRejection({
-      type: 'CustomRejection',
+      name: 'CustomRejection',
 
       status: 404,
       component: { template: '<div>This is a custom rejection</div>' },
@@ -210,7 +210,7 @@ describe('options.rejections in hooks', () => {
       .addView(component)
 
     const customRejection = createRejection({
-      type: 'CustomRejection',
+      name: 'CustomRejection',
 
       status: 404,
       component: { template: '<div>This is a custom rejection</div>' },
