@@ -96,7 +96,7 @@ export function createResolvedRoute(route: Route, params: Record<string, unknown
     [IS_RESOLVED_ROUTE_SYMBOL]: true,
     schema: route.schema,
     getRouteTitle,
-  } satisfies ResolvedRouteInternal
+  } satisfies Omit<ResolvedRouteInternal, 'hooks'>
 
   const resolvedRoute: ResolvedRoute & ResolvedRouteInternal = {
     kind: 'route',

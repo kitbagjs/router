@@ -1,16 +1,16 @@
-import { ResolvedRoute } from '@/types/resolved'
+import { isResolvedRoute, ResolvedRoute } from '@/types/resolved'
 import { Hooks } from '@/models/hooks'
 
 export function getBeforeHooksFromRoutes(to: ResolvedRoute | null, from: ResolvedRoute | null): Hooks {
   const hooks = new Hooks()
 
-  if (to) {
+  if (isResolvedRoute(to)) {
     hooks.redirects.push(...to.hooks.redirects)
     hooks.onBeforeRouteEnter.push(...to.hooks.onBeforeRouteEnter)
     hooks.onBeforeRouteUpdate.push(...to.hooks.onBeforeRouteUpdate)
   }
 
-  if (from) {
+  if (isResolvedRoute(from)) {
     hooks.onBeforeRouteLeave.push(...from.hooks.onBeforeRouteLeave)
   }
 
@@ -20,12 +20,12 @@ export function getBeforeHooksFromRoutes(to: ResolvedRoute | null, from: Resolve
 export function getAfterHooksFromRoutes(to: ResolvedRoute | null, from: ResolvedRoute | null): Hooks {
   const hooks = new Hooks()
 
-  if (to) {
+  if (isResolvedRoute(to)) {
     hooks.onAfterRouteEnter.push(...to.hooks.onAfterRouteEnter)
     hooks.onAfterRouteUpdate.push(...to.hooks.onAfterRouteUpdate)
   }
 
-  if (from) {
+  if (isResolvedRoute(from)) {
     hooks.onAfterRouteLeave.push(...from.hooks.onAfterRouteLeave)
   }
 
