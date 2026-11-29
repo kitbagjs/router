@@ -66,7 +66,6 @@ type RouterNavigationResponseEvent = {
 }
 
 type RouterUpdateOptions = {
-  updateHistory?: boolean,
   navigation?: NavigationBehavior,
   prefetch?: ComputationStore,
   traversal?: RouterHistoryTraversal,
@@ -80,8 +79,9 @@ type RouterUpdateOptions = {
   hydrating?: boolean,
 }
 
-type RejectOptions = RouterUpdateOptions & RejectContext & {
+type RejectOptions = RejectContext & {
   url?: string,
+  state?: any,
 }
 
 type RunHooksContext = {
@@ -196,13 +196,9 @@ export function createRouter<
   }
 
   /**
-   * Records a navigation's url in history, unless the navigation keeps the current entry.
+   * Records a navigation's url in history.
    */
-  function updateNavigationHistory(url: string, options: RouterUpdateOptions): void {
-    if (options.updateHistory === false) {
-      return
-    }
-
+  function updateHistory(url: string, options: RouterUpdateOptions): void {
     if (options.traversal) {
       options.traversal.commit()
     } else {
@@ -236,16 +232,20 @@ export function createRouter<
         return
 
       case 'REJECT':
+        updateHistory(url, options)
         progress.abort()
         controller.abort()
-        await reject(response.type, { updateHistory: true, ...options, prefetch: undefined, to, from, url })
+        await reject(response.type, { to, from, url })
 
         return
 
       case 'SUCCESS':
-        if (isExternal(url)) {
-          updateNavigationHistory(url, options)
+        // a rejection renders at the url of the navigation it rejected
+        if (isResolvedRejection(to)) {
+          return
         }
+
+        updateHistory(url, options)
 
         return
 
@@ -304,12 +304,9 @@ export function createRouter<
     const to = find(url, options) ?? null
 
     if (!to && !isExternal(url)) {
-      return reject('NotFound', {
-        updateHistory: true,
-        ...options,
-        to: null,
-        url,
-      })
+      updateHistory(url, options)
+
+      return reject('NotFound', { to: null, url, state: options.state })
     }
 
     return navigate(to, url, options)
@@ -354,7 +351,6 @@ export function createRouter<
         return
       }
 
-      updateNavigationHistory(url, options)
       activity.add(...work)
       progress.track(...work)
       routerRoute.updateRoute(to)
@@ -573,12 +569,12 @@ export function createRouter<
       to = current,
       from = current,
       url = to?.href ?? initialUrl,
-      ...navigationOptions
+      state = to?.state,
     } = options
-    const route = createResolvedRejection(rejection, { href: url, state: navigationOptions.state ?? to?.state }, to)
+    const route = createResolvedRejection(rejection, { href: url, state }, to)
 
     hooks.runRejectionHooks(rejection, { to, from })
-    return navigate(route, url, { updateHistory: false, ...navigationOptions })
+    return navigate(route, url)
   }
 
   const currentRejection = computed(() => {
