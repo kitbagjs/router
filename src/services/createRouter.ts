@@ -341,7 +341,6 @@ export function createRouter<
     }
 
     function commitNavigation(work: Promise<unknown>[], controller: AbortController): void {
-      // only an external url navigates without a route, and external navigations never commit
       if (!to) {
         return
       }
