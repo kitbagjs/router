@@ -282,6 +282,38 @@ test('rejection with a title wins over the current route title', async () => {
   expect(document.title).toBe('locked')
 })
 
+test('rejection title can build on the source route title', async () => {
+  const locked = createRejection({ name: 'Locked', status: 423, component })
+
+  locked.setTitle(async (to) => {
+    const title = await to.source?.getTitle()
+
+    return `Locked: ${title}`
+  })
+
+  const home = createRoute({ name: 'home', path: '/' }).addView(component)
+  const secret = createRoute({ name: 'secret', path: '/secret/[id]' }).addView(component)
+
+  secret.setTitle((to) => `secret ${to.params.id}`)
+
+  const router = createRouter([home, secret], {
+    initialUrl: '/',
+    rejections: [locked],
+  })
+
+  router.onBeforeRouteEnter((to, { reject }) => {
+    if (to.name === 'secret') {
+      reject('Locked')
+    }
+  })
+
+  await router.start()
+  await router.push('secret', { id: '7' })
+  await flushPromises()
+
+  expect(document.title).toBe('Locked: secret 7')
+})
+
 test('a slow title from a previous route does not overwrite the current title', async () => {
   const slowTitle = Promise.withResolvers<string>()
 
