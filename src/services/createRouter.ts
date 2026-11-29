@@ -162,7 +162,7 @@ export function createRouter<
   } = getRoutesForRouter(routesOrArrayOfRoutes, plugins, options)
   const notFoundRejection = getRejectionByType('NotFound')
   const navigation = createRouterNavigation()
-  const notFoundRoute = createResolvedRoute(notFoundRejection.route)
+  const notFoundRoute = createResolvedRoute(notFoundRejection)
 
   const hooks = createRouterHooks({ redirectStatus, onHookAdded: addHookContext })
 
@@ -564,7 +564,15 @@ export function createRouter<
    * The title that should currently be rendered.
    */
   async function getTitle(): Promise<string | undefined> {
-    return await currentRejection.value?.getTitle() ?? routerRoute.getResolvedRoute().getTitle()
+    if (currentRejection.value) {
+      const title = await createResolvedRoute(currentRejection.value).getTitle()
+
+      if (title !== undefined) {
+        return title
+      }
+    }
+
+    return await routerRoute.getResolvedRoute().getTitle()
   }
 
   /**

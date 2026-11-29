@@ -47,7 +47,7 @@ export function createRouterView<TRouter extends Router>(routerKey: InjectionKey
       }
 
       if (isRejection(rejection.value)) {
-        return rejection.value.route.matches.at(0)?.views.default.component ?? null
+        return rejection.value.matches.at(0)?.views.default.component ?? null
       }
 
       const match = route.matches.at(depth)
