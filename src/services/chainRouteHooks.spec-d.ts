@@ -18,6 +18,7 @@ test('hooks preserve route, loader, and view types through a chain', () => {
     .onAfterRouteUpdate(() => {})
     .onAfterRouteLeave(() => {})
   const router = createRouter([route])
+
   assert(router.route.kind === 'route')
 
   expectTypeOf(router.route.name).toEqualTypeOf<'user'>()

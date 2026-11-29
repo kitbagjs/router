@@ -90,6 +90,7 @@ test('sending state, includes state in push options', () => {
   )
 
   assert(routerRoute.kind === 'route')
+
   routerRoute.update('param', 123, { state: { bar: 'bar' } })
 
   expect(push).toHaveBeenCalledWith(
@@ -124,6 +125,7 @@ test('params work with toRefs across navigation without warnings', async () => {
   await router.start()
 
   assert(router.route.kind === 'route')
+
   const params = router.route.params
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
@@ -173,6 +175,7 @@ test('retained state refs follow navigation and update the current state without
   await router.push('home', {}, { state: { value: 'one', previous: 'old' } })
 
   assert(router.route.kind === 'route')
+
   const state = router.route.state
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 

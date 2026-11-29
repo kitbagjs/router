@@ -18,7 +18,9 @@ test('setTitle chains preserve route types and type the title callback', () => {
 
   expectTypeOf(route.setTitle(() => 'Updated')).toEqualTypeOf(route)
   const router = createRouter([route])
+
   assert(router.route.kind === 'route')
+
   expectTypeOf(router.route.loaders.default.load).returns.toEqualTypeOf<number>()
   // @ts-expect-error titles must resolve to strings
   route.setTitle(() => 42)

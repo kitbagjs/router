@@ -119,7 +119,9 @@ test('a payload for a url with schema params is adopted synchronously when the r
   const ready = router.start()
 
   expect(router.route.name).toBe('post')
+
   assert(router.route.kind === 'route')
+
   expect(router.route.params.id).toBe(5)
   expect(router.started.value).toBe(true)
 
@@ -213,6 +215,7 @@ test('hydration uses the initial history state when matching stored values', asy
   await router.start()
 
   assert(router.route.kind === 'route')
+
   expect(router.route.state.page).toBe(2)
   expect(load).not.toHaveBeenCalled()
 })
@@ -250,6 +253,7 @@ test.each([
   const wrapper = mount(defineComponent({
     setup() {
       assert(client.route.kind === 'route')
+
       const { data } = useLoader(client.route.loaders.default)
 
       return () => h('p', data.value)

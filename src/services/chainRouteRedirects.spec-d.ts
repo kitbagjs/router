@@ -18,7 +18,9 @@ test('redirect chains retain the receiving route and parameter inference', () =>
 
   expectTypeOf(route.redirectFrom(legacy, ({ id }) => ({ id }))).toEqualTypeOf(route)
   const router = createRouter([route])
+
   assert(router.route.kind === 'route')
+
   expectTypeOf(router.route.loaders.default.load).returns.toEqualTypeOf<number>()
   // @ts-expect-error target requires id
   route.redirectTo(target)

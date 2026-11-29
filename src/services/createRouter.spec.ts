@@ -107,6 +107,7 @@ test('route update updates the current route', async () => {
   await router.start()
 
   assert(router.route.kind === 'route')
+
   await router.route.update('param', 'two')
 
   expect(router.route.params.param).toBe('two')
@@ -151,6 +152,7 @@ test('individual params are writable', async () => {
   await start()
 
   assert(route.kind === 'route')
+
   route.params.param = 'goodbye'
 
   await flushPromises()
@@ -186,6 +188,7 @@ test('individual params are writable when using toRefs', async () => {
   await start()
 
   assert(route.kind === 'route')
+
   const { param } = toRefs(route.params)
 
   param.value = 'two'
@@ -268,6 +271,7 @@ test('params can be destructured', async () => {
   await start()
 
   assert(route.kind === 'route')
+
   const { paramA, paramB } = toRefs(route.params)
 
   expect(paramA.value).toBe('one')

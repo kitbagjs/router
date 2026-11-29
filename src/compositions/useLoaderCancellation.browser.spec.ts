@@ -48,7 +48,9 @@ test('waits for replacement data after a loader redirects', async () => {
 
   redirect.resolve()
   await flushPromises()
+
   assert(router.route.kind === 'route')
+
   expect(router.route.params.id).toBe('2')
   expect(resumed).not.toHaveBeenCalled()
 
@@ -142,6 +144,7 @@ test('keeps waiting when replacement navigation is aborted', async () => {
   await flushPromises()
 
   assert(router.route.kind === 'route')
+
   expect(router.route.params.id).toBe('1')
   expect(result.loading.value).toBe(true)
   expect(result.data.value).toBeUndefined()

@@ -188,7 +188,9 @@ describe('route commitment', () => {
 
     const navigation = router.push('page', { id: '2' })
     await flushPromises()
+
     assert(router.route.kind === 'route')
+
     expect(router.route.params.id).toBe('1')
     expect(wrapper.text()).toBe('First')
 

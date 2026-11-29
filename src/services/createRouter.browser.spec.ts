@@ -38,12 +38,16 @@ test('after enter and update hooks see the committed destination route', async (
 
   const afterEnter = vi.fn((to) => {
     expect(router.route.href).toBe(to.href)
+
     assert(router.route.kind === 'route')
+
     expect(router.route.params.value).toBe('first')
   })
   const afterUpdate = vi.fn((to) => {
     expect(router.route.href).toBe(to.href)
+
     assert(router.route.kind === 'route')
+
     expect(router.route.params.value).toBe('second')
   })
   router.onAfterRouteEnter(afterEnter)

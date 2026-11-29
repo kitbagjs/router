@@ -15,5 +15,6 @@ test('router assets infer data from inline route definitions', () => {
   const assets = createRouterAssets(router)
 
   assert(router.route.name === 'home')
+
   expectTypeOf(assets.useLoader(router.route.loaders.count)).toEqualTypeOf<UseLoader<number>>()
 })

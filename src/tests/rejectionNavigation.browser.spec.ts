@@ -36,7 +36,9 @@ test('a rejection owns the destination and preserves the attempted route only as
   await flushPromises()
 
   expect(wrapper.text()).toBe('Denied: /billing/42?page=2#details')
+
   assert(router.route.kind === 'rejection')
+
   expect(router.route.name).toBe('Denied')
   expect(router.route.params).toEqual({})
   expect(router.route.matches.map((match) => match.id)).toEqual([denied.id])
@@ -97,7 +99,9 @@ test('replacing a rejection preserves the original source and unmatched URLs hav
   onTestFinished(router.stop)
   await router.start()
   await router.reject('Denied')
+
   assert(router.route.kind === 'rejection')
+
   const source = router.route.source
   await router.reject('Locked')
   expect(router.route.source).toBe(source)
@@ -170,7 +174,9 @@ test.each(['progressive', 'blocking'] as const)('a %s loader rejection keeps one
   await flushPromises()
   expect(router.route.name).toBe('Denied')
   expect(router.route.href).toBe('/projects/42')
+
   assert(router.route.kind === 'rejection')
+
   expect(router.route.source?.name).toBe('project')
   router.back()
   await flushPromises()
