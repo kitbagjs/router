@@ -310,19 +310,13 @@ export type AddAfterLeaveHook<
 export type BeforeHookResponse = CallbackContextSuccess | CallbackContextPush | CallbackContextRedirect | CallbackContextReject | CallbackContextAbort
 export type AfterHookResponse = CallbackContextSuccess | CallbackContextPush | CallbackContextReject
 
-export const BEFORE_LEAVE_HOOKS = Symbol('BEFORE_LEAVE_HOOKS')
-
-export type BeforeLeaveHookState = {
-  [BEFORE_LEAVE_HOOKS]?: Set<HookRemove>,
-}
-
 export type HookRunnerContext<TRoutes extends Routes = Routes> = {
   to: RouterResolvedRouteUnion<TRoutes> | null,
   from: RouterResolvedRouteUnion<TRoutes> | null,
   signal: AbortSignal,
 }
 
-export type BeforeHookRunner = <TRoutes extends Routes>(context: HookRunnerContext<TRoutes> & { progress?: NavigationProgressTracker, leaveHooks?: Set<HookRemove> }) => Promise<BeforeHookResponse>
+export type BeforeHookRunner = <TRoutes extends Routes>(context: HookRunnerContext<TRoutes> & { progress?: NavigationProgressTracker }) => Promise<BeforeHookResponse>
 
 export type AfterHookRunner = <TRoutes extends Routes>(context: HookRunnerContext<TRoutes>) => Promise<AfterHookResponse>
 

@@ -1,4 +1,4 @@
-import { HookLifecycle, HookRemove } from '@/types/hooks'
+import { HookLifecycle } from '@/types/hooks'
 import { ResolvedRoute } from '@/types/resolved'
 
 type RouteHookCondition = (to: ResolvedRoute | null, from: ResolvedRoute | null, depth: number) => boolean
@@ -43,17 +43,4 @@ export function getRouteHookCondition(lifecycle: HookLifecycle): RouteHookCondit
     default:
       throw new Error(`Switch is not exhaustive for lifecycle: ${lifecycle satisfies never}`)
   }
-}
-
-/**
- * A rejection takes over the same departure, including guards already consulted by the attempted route.
- */
-export function claimLeaveHook(remove: HookRemove, executed?: Set<HookRemove>): boolean {
-  if (executed?.has(remove)) {
-    return false
-  }
-
-  executed?.add(remove)
-
-  return true
 }

@@ -1,4 +1,3 @@
-import { HookRemove } from '@/types/hooks'
 import { App, computed, ref } from 'vue'
 import { RouterRoute } from '@/types/routerRoute'
 import { createResolvedRejection } from '@/services/createResolvedRejection'
@@ -68,7 +67,6 @@ type NavigationResponse = {
 }
 
 type RouterUpdateOptions = {
-  leaveHooks?: Set<HookRemove>,
   updateHistory?: boolean,
   navigation?: NavigationBehavior,
   prefetch?: ComputationStore,
@@ -215,7 +213,6 @@ export function createRouter<
 
   const navigate = activity.wrap(async (to: ResolvedRoute | null, url: string, options: RouterUpdateOptions = {}): Promise<void> => {
     const from = getFromRouteForHooks()
-    const leaveHooks = options.leaveHooks ?? new Set<HookRemove>()
     const external = isExternal(url)
 
     const progress = navigationProgress.begin({
@@ -253,7 +250,7 @@ export function createRouter<
     }
 
     async function beforeNavigation(controller: AbortController): Promise<void> {
-      const response = await hooks.runBeforeRouteHooks({ to, from, signal: controller.signal, progress, leaveHooks })
+      const response = await hooks.runBeforeRouteHooks({ to, from, signal: controller.signal, progress })
 
       if (controller.signal.aborted) {
         return
@@ -277,7 +274,7 @@ export function createRouter<
         case 'REJECT':
           progress.abort()
           controller.abort()
-          await reject(response.type, { ...options, leaveHooks, updateHistory: options.updateHistory !== false, prefetch: undefined, to, from, url })
+          await reject(response.type, { ...options, updateHistory: options.updateHistory !== false, prefetch: undefined, to, from, url })
 
           return
 
@@ -382,7 +379,6 @@ export function createRouter<
           if (response.status === 'REJECT') {
             return reject(response.type, {
               ...options,
-              leaveHooks,
               updateHistory: !committed && options.updateHistory !== false,
               prefetch: undefined,
               to,

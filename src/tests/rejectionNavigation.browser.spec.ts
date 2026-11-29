@@ -48,7 +48,8 @@ test('a rejection owns the destination and preserves the attempted route only as
   await expect(router.route.getTitle()).resolves.toBe('Denied: Denied')
   expect(enter).not.toHaveBeenCalled()
   expect(rejected).toHaveBeenCalledOnce()
-  expect(leave).toHaveBeenCalledOnce()
+  expect(leave).toHaveBeenCalledTimes(2)
+  expect(leave.mock.calls[1][0]).toMatchObject({ kind: 'rejection', name: 'Denied' })
 })
 
 test('a guard rejection takes over one history entry and a late rejection does not add another', async () => {

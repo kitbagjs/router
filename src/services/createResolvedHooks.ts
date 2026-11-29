@@ -1,9 +1,9 @@
 import { ResolvedRoute } from '@/types/resolved'
 import { MaybePromise } from '@/types/utilities'
 import { Hooks } from '@/models/hooks'
-import { ComponentHook, HookEntry, HookLifecycle, BEFORE_LEAVE_HOOKS, BeforeLeaveHookState } from '@/types/hooks'
+import { ComponentHook, HookEntry, HookLifecycle } from '@/types/hooks'
 import { AnyHook } from '@/types/hook'
-import { getRouteHookCondition, claimLeaveHook } from '@/services/hooks'
+import { getRouteHookCondition } from '@/services/hooks'
 import { toHookCallback } from '@/services/toHookCallback'
 
 /**
@@ -16,12 +16,8 @@ export function createResolvedHooks(stores: Hooks[]): Hooks {
     const condition = getRouteHookCondition(lifecycle)
 
     return entries.map(({ hook, remove }) => {
-      const scoped = (to: ResolvedRoute | null, context: Parameters<ComponentHook>[1] & BeforeLeaveHookState): MaybePromise<void> => {
+      const scoped = (to: ResolvedRoute | null, context: Parameters<ComponentHook>[1]): MaybePromise<void> => {
         if (!condition(to, context.from, depth)) {
-          return
-        }
-
-        if (lifecycle === 'onBeforeRouteLeave' && !claimLeaveHook(remove, context[BEFORE_LEAVE_HOOKS])) {
           return
         }
 
