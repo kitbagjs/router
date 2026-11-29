@@ -1,5 +1,6 @@
 import { createBrowserHistory, createHashHistory, createMemoryHistory, createPath, History, Update } from '@/services/history'
 import { isBrowser } from '@/utilities/isBrowser'
+import { parseUrl, stringifyUrl } from '@/services/urlParser'
 
 type NavigationPushOptions = {
   replace?: boolean,
@@ -31,10 +32,11 @@ type RouterHistoryUpdate = Update & {
 type RouterHistoryOptions = {
   listener: (event: RouterHistoryUpdate) => void,
   mode?: RouterHistoryMode,
+  initialUrl?: string,
 }
 
-export function createRouterHistory({ mode, listener }: RouterHistoryOptions): RouterHistory {
-  const history = createHistory(mode)
+export function createRouterHistory({ mode, listener, initialUrl }: RouterHistoryOptions): RouterHistory {
+  const history = createHistory(mode, initialUrl)
 
   let updating = false
   let committed = { key: history.location.key, index: history.index }
@@ -135,18 +137,31 @@ export function createRouterHistory({ mode, listener }: RouterHistoryOptions): R
   }
 }
 
-function createHistory(mode: RouterHistoryMode = 'auto'): History {
+function createHistory(mode: RouterHistoryMode = 'auto', initialUrl?: string): History {
   switch (mode) {
     case 'auto':
-      return isBrowser() ? createBrowserHistory() : createMemoryHistory()
+      return isBrowser() ? createBrowserHistory() : createInitialMemoryHistory(initialUrl)
     case 'browser':
       return createBrowserHistory()
     case 'memory':
-      return createMemoryHistory()
+      return createInitialMemoryHistory(initialUrl)
     case 'hash':
       return createHashHistory()
     default:
       const exhaustive: never = mode
       throw new Error(`Switch is not exhaustive for mode: ${exhaustive}`)
   }
+}
+
+/**
+ * Memory history has no location of its own, so it starts at the router's initial url like the browser does.
+ */
+function createInitialMemoryHistory(initialUrl?: string): History {
+  if (!initialUrl) {
+    return createMemoryHistory()
+  }
+
+  const { path, query, hash } = parseUrl(initialUrl)
+
+  return createMemoryHistory({ initialEntries: [stringifyUrl({ path, query, hash })] })
 }

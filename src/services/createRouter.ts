@@ -183,8 +183,10 @@ export function createRouter<
   const viewTransitions = createViewTransitions()
   const componentsStore = createComponentsStore(routerKey)
   const visibilityObserver = createVisibilityObserver()
+  const initialUrl = getInitialUrl(options?.initialUrl, options?.historyMode)
   const history = createRouterHistory({
     mode: options?.historyMode,
+    initialUrl,
     listener: ({ location, traversal }) => {
       const url = createPath(location)
 
@@ -659,7 +661,6 @@ export function createRouter<
     setDocumentTitle(title)
   }
 
-  const initialUrl = getInitialUrl(options?.initialUrl, options?.historyMode)
   const initialState = history.location.state
   const { host } = parseUrl(initialUrl)
   const isExternal = createIsExternal(host)

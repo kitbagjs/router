@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { createRouterHistory } from '@/services/createRouterHistory'
+import { createPath } from '@/services/history'
 
 test('updates from the router do not notify the listener', () => {
   const listener = vi.fn()
@@ -30,4 +31,10 @@ test('refresh notifies the listener', () => {
   history.refresh()
 
   expect(listener).toHaveBeenCalledOnce()
+})
+
+test('memory history starts at the path of the initial url', () => {
+  const history = createRouterHistory({ mode: 'memory', listener: vi.fn(), initialUrl: 'https://example.com/billing?page=2#details' })
+
+  expect(createPath(history.location)).toBe('/billing?page=2#details')
 })
