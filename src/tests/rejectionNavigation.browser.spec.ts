@@ -255,7 +255,9 @@ test('SSR hydrates the selected rejection and its own loader values without runn
   onTestFinished(server.stop)
   expect(await renderToString(app)).toContain('Server data')
   const response = await server.render()
+
   assert(response.kind === 'reject')
+
   expect(response.status).toBe(403)
   document.body.innerHTML = response.payload
 
@@ -275,7 +277,9 @@ test('SSR hydrates the selected rejection and its own loader values without runn
 
   expect(wrapper.text()).toBe('Server data')
   expect(client.route.name).toBe('Denied')
+
   assert(client.route.kind === 'rejection')
+
   expect(client.route.source?.name).toBe('home')
   expect(serverLoad).toHaveBeenCalledOnce()
   expect(clientLoad).not.toHaveBeenCalled()
