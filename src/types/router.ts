@@ -12,9 +12,10 @@ import { RouterReplace } from '@/types/routerReplace'
 import { RouterResolve, RouterResolveOptions } from '@/types/routerResolve'
 import { RouterReject } from '@/types/routerReject'
 import { RouterPlugin } from '@/types/routerPlugin'
-import { ExtractRejections, ExtractRejectionTypes, Rejection, Rejections, DefaultNotFound, BuiltInRejectionType } from '@/types/rejection'
+import { ExtractRejections, ExtractRejectionTypes, Rejections, BuiltInRejectionType } from '@/types/rejection'
 import { PayloadValueError } from '@/errors/payloadValueError'
 import { ViewTransitionConfig } from '@/types/viewTransition'
+import { RouterDestinations, RouterRejectionDefinitions, RouterSourceDefinitions } from '@/types/routerDestinations'
 
 /**
  * Options to initialize a {@link Router} instance.
@@ -321,26 +322,4 @@ export type RouterRejections<TRouter extends Router> = TRouter extends Router<an
 
 export type RouterRouteName<TRouter extends Router> = TRouter['route']['name']
 
-/**
- * Includes statically declared context destinations and the default NotFound unless overridden.
- */
-type ContextDestinations<TRoute extends Route, TSeen extends string = never> = TRoute extends Route
-  ? string extends TRoute['name'] ? TRoute
-    : TRoute['name'] extends TSeen ? never
-      : TRoute | ContextDestinations<Extract<TRoute['context'][number], Route>, TSeen | TRoute['name']>
-  : never
-
-type RouterDestinations<TRoutes extends Routes, TRejections extends Rejections> = Routes extends TRoutes ? Routes
-  : (ContextDestinations<TRoutes[number] | TRejections[number]> | (Extract<ContextDestinations<TRoutes[number] | TRejections[number]>, { name: 'NotFound' }> extends never ? DefaultNotFound : never))[]
-
 type CurrentRoute<TRoute extends Route, TSource extends Route> = TRoute extends Route ? TRoute['name'] extends '' ? never : RouterRoute<ResolvedRoute<TRoute, TSource>> : never
-
-type RouterRejectionDefinitions<TRoutes extends Routes, TRejections extends Rejections> = Routes extends TRoutes ? Rejections
-  : Extract<ContextDestinations<TRoutes[number] | TRejections[number]>, Rejection>[]
-
-type RouterSourceDefinitions<TRoutes extends Routes, TRejections extends Rejections> = Routes extends TRoutes ? Route
-  : Exclude<ContextDestinations<TRoutes[number] | TRejections[number]>, { kind: 'rejection' }>
-
-export type RouterHookRoutes<TRouter extends Router> = TRouter extends Router<infer TRoutes, infer TOptions, infer TPlugin>
-  ? RouterDestinations<TRoutes | TPlugin['routes'], ExtractRejections<TOptions> | ExtractRejections<TPlugin>>
-  : Routes

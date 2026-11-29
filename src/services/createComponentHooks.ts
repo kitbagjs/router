@@ -2,23 +2,20 @@ import { InjectionKey, onUnmounted } from 'vue'
 import { createUseRouterDepth } from '@/compositions/useRouterDepth'
 import { createUseRouterHooks } from '@/compositions/useRouterHooks'
 import { AddBeforeUpdateHook, AddBeforeLeaveHook, AddAfterUpdateHook, AddAfterLeaveHook, ComponentHookRegistrationOptions, HookRemove } from '@/types/hooks'
-import { Routes } from '@/types/route'
-import { Router, RouterRejections, RouterRoutes, RouterHookRoutes } from '@/types/router'
-import { Rejections } from '@/types/rejection'
+import { Router, RouterRejections, RouterRoutes } from '@/types/router'
+import { RouterDestinations } from '@/types/routerDestinations'
 
-type ComponentHooks<
-  TRoutes extends Routes,
-  TRejections extends Rejections,
-  TDestinations extends Routes = TRoutes
-> = {
-  onBeforeRouteLeave: AddBeforeLeaveHook<TRoutes, TRejections, TDestinations[number], TDestinations[number]>,
-  onBeforeRouteUpdate: AddBeforeUpdateHook<TRoutes, TRejections, TDestinations[number], TDestinations[number]>,
-  onAfterRouteLeave: AddAfterLeaveHook<TRoutes, TRejections, TDestinations[number], TDestinations[number]>,
-  onAfterRouteUpdate: AddAfterUpdateHook<TRoutes, TRejections, TDestinations[number], TDestinations[number]>,
+type ComponentHookRoute<TRouter extends Router> = RouterDestinations<RouterRoutes<TRouter>, RouterRejections<TRouter>>[number]
+
+export type ComponentHooks<TRouter extends Router> = {
+  onBeforeRouteLeave: AddBeforeLeaveHook<RouterRoutes<TRouter>, RouterRejections<TRouter>, ComponentHookRoute<TRouter>, ComponentHookRoute<TRouter>>,
+  onBeforeRouteUpdate: AddBeforeUpdateHook<RouterRoutes<TRouter>, RouterRejections<TRouter>, ComponentHookRoute<TRouter>, ComponentHookRoute<TRouter>>,
+  onAfterRouteLeave: AddAfterLeaveHook<RouterRoutes<TRouter>, RouterRejections<TRouter>, ComponentHookRoute<TRouter>, ComponentHookRoute<TRouter>>,
+  onAfterRouteUpdate: AddAfterUpdateHook<RouterRoutes<TRouter>, RouterRejections<TRouter>, ComponentHookRoute<TRouter>, ComponentHookRoute<TRouter>>,
 }
 
-export function createComponentHooks<TRouter extends Router>(routerKey: InjectionKey<TRouter>): ComponentHooks<RouterRoutes<TRouter>, RouterRejections<TRouter>, RouterHookRoutes<TRouter>>
-export function createComponentHooks(routerKey: symbol): ComponentHooks<Routes, Rejections> {
+export function createComponentHooks<TRouter extends Router>(routerKey: InjectionKey<TRouter>): ComponentHooks<TRouter>
+export function createComponentHooks(routerKey: symbol): ComponentHooks<Router> {
   const useRouterDepth = createUseRouterDepth(routerKey)
   const useRouterHooks = createUseRouterHooks(routerKey)
 
