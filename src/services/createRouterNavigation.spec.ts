@@ -28,6 +28,7 @@ test('adopting prefetched work retains its values and computation signal', async
 
   await navigation.run({ route, prefetch, compute: (store) => store.compute(route, computations), onCommit: () => {} })
   const active = navigation.active.value
+
   assert(active)
 
   expect(active.store).toBe(prefetch)
@@ -44,7 +45,9 @@ test('preparing a replacement keeps active data until activation and leaves capt
   const first = createPlan(() => 'first')
   await navigation.run(first)
   const previous = navigation.active.value
+
   assert(previous?.route)
+
   const pending = Promise.withResolvers<string>()
   const next = createPlan(() => pending.promise)
   const work = navigation.run({ ...next, prepare: true })
@@ -85,7 +88,9 @@ test('stop cancels active and pending computations and prevents future activatio
   const plan = createPlan(() => new Promise(() => {}))
   await navigation.run(plan)
   const active = navigation.active.value
+
   assert(active?.route)
+
   const prefetch = navigation.createStore()
   const pending = navigation.run({ ...plan, prefetch, prepare: true })
   const activeValue = active.store.getValue(getComputations(active.route)[0], active.route)
@@ -123,7 +128,9 @@ test('a navigation without a route commits without replacing the active navigati
   const navigation = createRouterNavigation()
   await navigation.run(createPlan(() => 'active'))
   const active = navigation.active.value
+
   assert(active)
+
   const onCommit = vi.fn()
 
   await navigation.run({ route: null, compute: () => [], onCommit })
