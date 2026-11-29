@@ -231,8 +231,6 @@ export function createRouter<
       navigation: options.navigation,
     })
 
-    let committed = false
-
     function updateNavigationHistory(): void {
       if (options.updateHistory === false) {
         return
@@ -328,7 +326,6 @@ export function createRouter<
 
     function commitNavigation(work: Promise<unknown>[], controller: AbortController): void {
       updateNavigationHistory()
-      committed = true
       activity.add(...work)
       progress.track(...work)
       if (to) {
@@ -371,20 +368,7 @@ export function createRouter<
         commit: !external,
         prepare: !options.hydrating && (Boolean(transition) || isBlockingNavigation),
         transition: startTransition,
-        onResponse: (response) => {
-          if (response.status === 'REJECT') {
-            return reject(response.type, {
-              ...options,
-              updateHistory: !committed && options.updateHistory !== false,
-              prefetch: undefined,
-              to,
-              from,
-              url,
-            })
-          }
-
-          return onNavigationResponse({ response, to, from })
-        },
+        onResponse: (response) => onNavigationResponse({ response, to, from }),
         onCommit: commitNavigation,
       })
     } finally {
