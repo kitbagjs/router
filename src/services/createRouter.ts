@@ -32,7 +32,7 @@ import { RouteNotFoundError } from '@/errors/routeNotFoundError'
 import { createResolvedRoute } from '@/services/createResolvedRoute'
 import { createResolvedRejection } from '@/services/createResolvedRejection'
 import { isResolvedRejection, ResolvedRoute } from '@/types/resolved'
-import { RejectContext, RouterReject } from '@/types/routerReject'
+import { RejectContext, RouterRejectInternal } from '@/types/routerReject'
 import { EmptyRouterPlugin, RouterPlugin } from '@/types/routerPlugin'
 import { getRoutesForRouter } from './getRoutesForRouter'
 import { getGlobalHooksForRouter } from './getGlobalHooksForRouter'
@@ -77,11 +77,6 @@ type RouterUpdateOptions = {
    * consulted and the title the markup carries is kept.
    */
   hydrating?: boolean,
-}
-
-type RejectOptions = RejectContext & {
-  url?: string,
-  state?: any,
 }
 
 type RunHooksContext = {
@@ -235,7 +230,7 @@ export function createRouter<
         updateHistory(url, options)
         progress.abort()
         controller.abort()
-        await reject(response.type, { to, from, url })
+        await reject(response.type, { to, from })
 
         return
 
@@ -301,7 +296,7 @@ export function createRouter<
     if (!to && !isExternal(url)) {
       updateHistory(url, options)
 
-      return reject('NotFound', { to: null, url, state: options.state })
+      return reject('NotFound', { to: null })
     }
 
     return navigate(to, url, options)
@@ -551,7 +546,7 @@ export function createRouter<
     return push(source, options)
   }
 
-  async function reject(type: string, options: RejectOptions = {}): Promise<void> {
+  const reject: RouterRejectInternal<TOptions['rejections'] | TPlugin['rejections']> = async (type: string, context: RejectContext = {}) => {
     const rejection = getRejectionByType(type)
 
     if (!rejection) {
@@ -559,16 +554,13 @@ export function createRouter<
     }
 
     const current = getFromRouteForHooks()
-    const {
-      to = current,
-      from = current,
-      url = to?.href ?? initialUrl,
-      state = to?.state,
-    } = options
+    const { to = current, from = current } = context
+    const url = createPath(history.location)
+    const { state } = history.location
     const route = createResolvedRejection(rejection, { href: url, state }, to)
 
     hooks.runRejectionHooks(rejection, { to, from })
-    return navigate(route, url, { replace: true, state: history.location.state })
+    return navigate(route, url, { replace: true, state })
   }
 
   const currentRejection = computed(() => {
@@ -812,8 +804,6 @@ export function createRouter<
     addContext,
   } satisfies RouterInternal
 
-  const routerReject: RouterReject<TOptions['rejections'] | TPlugin['rejections']> = (name) => reject(name)
-
   const router: Router<TRoutes, TOptions, TPlugin> & RouterInternal = {
     ...internal,
     route: routerRoute,
@@ -821,7 +811,7 @@ export function createRouter<
     find,
     push,
     replace,
-    reject: routerReject,
+    reject,
     refresh: history.refresh,
     forward: history.forward,
     back: history.back,

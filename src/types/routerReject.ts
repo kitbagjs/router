@@ -16,4 +16,4 @@ export type RejectContext = {
  * rejection happened between. The router exposes
  * {@link RouterReject} instead.
  */
-export type RouterRejectInternal<TRejections extends Rejections | undefined> = RouterReject<TRejections> & ((type: string, context?: RejectContext) => void)
+export type RouterRejectInternal<TRejections extends Rejections | undefined> = RouterReject<TRejections> & ((type: string, context?: RejectContext) => Promise<void>)
