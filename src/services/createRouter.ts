@@ -291,7 +291,7 @@ export function createRouter<
 
       if (transition) {
         viewTransitions.prepare(transition)
-      } else if (!external) {
+      } else {
         viewTransitions.reset()
       }
     }
