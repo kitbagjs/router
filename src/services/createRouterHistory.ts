@@ -32,11 +32,11 @@ type RouterHistoryUpdate = Update & {
 type RouterHistoryOptions = {
   listener: (event: RouterHistoryUpdate) => void,
   mode?: RouterHistoryMode,
-  initialUrl?: string,
+  initialUrl: string,
 }
 
 export function createRouterHistory({ mode, listener, initialUrl }: RouterHistoryOptions): RouterHistory {
-  const history = createHistory(mode, initialUrl)
+  const history = createHistory(initialUrl, mode)
 
   let updating = false
   let committed = { key: history.location.key, index: history.index }
@@ -137,31 +137,18 @@ export function createRouterHistory({ mode, listener, initialUrl }: RouterHistor
   }
 }
 
-function createHistory(mode: RouterHistoryMode = 'auto', initialUrl?: string): History {
+function createHistory(initialUrl: string, mode: RouterHistoryMode = 'auto'): History {
   switch (mode) {
     case 'auto':
-      return isBrowser() ? createBrowserHistory() : createInitialMemoryHistory(initialUrl)
+      return isBrowser() ? createBrowserHistory() : createHistory(initialUrl, 'memory')
     case 'browser':
       return createBrowserHistory()
     case 'memory':
-      return createInitialMemoryHistory(initialUrl)
+      return createMemoryHistory({ initialEntries: [stringifyUrl({ ...parseUrl(initialUrl), host: undefined })] })
     case 'hash':
       return createHashHistory()
     default:
       const exhaustive: never = mode
       throw new Error(`Switch is not exhaustive for mode: ${exhaustive}`)
   }
-}
-
-/**
- * Memory history has no location of its own, so it starts at the router's initial url like the browser does.
- */
-function createInitialMemoryHistory(initialUrl?: string): History {
-  if (!initialUrl) {
-    return createMemoryHistory()
-  }
-
-  const { path, query, hash } = parseUrl(initialUrl)
-
-  return createMemoryHistory({ initialEntries: [stringifyUrl({ path, query, hash })] })
 }

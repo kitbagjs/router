@@ -4,7 +4,7 @@ import { createPath } from '@/services/history'
 
 test('updates from the router do not notify the listener', () => {
   const listener = vi.fn()
-  const history = createRouterHistory({ mode: 'memory', listener })
+  const history = createRouterHistory({ initialUrl: '/', mode: 'memory', listener })
 
   history.startListening()
   history.update('/foo')
@@ -15,7 +15,7 @@ test('updates from the router do not notify the listener', () => {
 
 test('history changes from outside the router notify the listener', () => {
   const listener = vi.fn()
-  const history = createRouterHistory({ mode: 'memory', listener })
+  const history = createRouterHistory({ initialUrl: '/', mode: 'memory', listener })
 
   history.startListening()
   history.push('/foo')
@@ -25,7 +25,7 @@ test('history changes from outside the router notify the listener', () => {
 
 test('refresh notifies the listener', () => {
   const listener = vi.fn()
-  const history = createRouterHistory({ mode: 'memory', listener })
+  const history = createRouterHistory({ initialUrl: '/', mode: 'memory', listener })
 
   history.startListening()
   history.refresh()

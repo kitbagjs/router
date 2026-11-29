@@ -56,7 +56,7 @@ test('initial state is set', async () => {
     state: { zoo: '123' },
   }
 
-  const actual = createRouterHistoryUtilities.createRouterHistory({ listener: () => {} })
+  const actual = createRouterHistoryUtilities.createRouterHistory({ initialUrl: '/', listener: () => {} })
   vi.spyOn(createRouterHistoryUtilities, 'createRouterHistory').mockImplementation(() => ({
     ...actual,
     location,
