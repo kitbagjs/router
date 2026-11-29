@@ -157,3 +157,13 @@ authNeededRejection.setTitle((to, context) => {
   return `Unauthorized!`
 })
 ```
+
+To build on the requested route's title, call `to.source?.getTitle()`. `source` is `null` when no route matched.
+
+```ts
+authNeededRejection.setTitle(async (to) => {
+  const title = await to.source?.getTitle() ?? 'this page'
+
+  return `Sign in to view ${title}`
+})
+```
