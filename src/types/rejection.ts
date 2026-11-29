@@ -52,17 +52,23 @@ export type RejectionIdentity<TName extends string = string> = {
   type: TName,
 }
 
-export type RejectionOptions<TName extends string = string> = RejectionNameOptions<TName> & {
-  meta?: RouteMeta,
-  context?: RouteContext[],
-  prefetch?: PrefetchConfig,
-  navigation?: NavigationBehavior,
-  viewTransition?: ViewTransitionConfig,
+/**
+ * Rejections don't have a URL. Generic options skip excess property checks, so these keys are declared as never.
+ */
+type RejectionUrlOptions = {
   parent?: never,
   host?: never,
   path?: never,
   query?: never,
   hash?: never,
+}
+
+export type RejectionOptions<TName extends string = string> = RejectionNameOptions<TName> & RejectionUrlOptions & {
+  meta?: RouteMeta,
+  context?: RouteContext[],
+  prefetch?: PrefetchConfig,
+  navigation?: NavigationBehavior,
+  viewTransition?: ViewTransitionConfig,
   /**
    * The component rendered while this rejection is in effect.
    */
@@ -86,7 +92,7 @@ export type RejectionWithMethods<TOptions extends RejectionOptions> = ToRouteMat
   ? RouteWithMethods<Url<{}>, [TMatch & { kind: 'rejection' }]>
   : never
 
-type RejectionNameOf<TOptions extends RejectionOptions> = TOptions extends { name: infer TName extends string } ? TName : TOptions extends { type: infer TName extends string } ? TName : never
+type RejectionNameOf<TOptions extends RejectionOptions> = TOptions extends RejectionNameOptions<infer TName> ? TName : never
 
 export type RejectionType<TRejections extends Rejections | undefined> = unknown extends TRejections
   ? never

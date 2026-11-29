@@ -121,26 +121,13 @@ export function withRouteMethods<TRoute extends Route>(route: TRoute, hooks: Int
     return result
   }
 
-  let result: TRoute
+  const onRejection: AddRejectionHook = (hook, options) => {
+    const [store] = getHooks(route)
 
-  if (route.kind === 'rejection') {
-    const onRejection: AddRejectionHook = (hook, options) => {
-      const [store] = getHooks(route)
-
-      return registerHook(store.onRejection, hook, options)
-    }
-
-    result = {
-      ...route,
-      setTitle,
-      onRejection,
-    }
-
-    return result
+    return registerHook(store.onRejection, hook, options)
   }
 
-  result = {
-    ...route,
+  const routeMethods = {
     addView,
     addLoader,
     addAlias,
@@ -153,6 +140,24 @@ export function withRouteMethods<TRoute extends Route>(route: TRoute, hooks: Int
     onAfterRouteEnter,
     onAfterRouteUpdate,
     onAfterRouteLeave,
+  }
+
+  const rejectionMethods = {
+    setTitle,
+    onRejection,
+  }
+
+  function getMethods(): typeof routeMethods | typeof rejectionMethods {
+    if (route.kind === 'rejection') {
+      return rejectionMethods
+    }
+
+    return routeMethods
+  }
+
+  const result: TRoute = {
+    ...route,
+    ...getMethods(),
   }
 
   return result

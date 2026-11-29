@@ -70,7 +70,7 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
     const pendingRoutes = new Map<string, Route & RouteInternal>()
     const pendingRejections = new Map<string, Rejection & RejectionInternal>()
 
-    function addRoute(route: Route): void {
+    function addRoute(route: RouteContext): void {
       if (!isRoute(route) || !isNamedRoute(route)) {
         return
       }
@@ -85,6 +85,10 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
         return
       }
 
+      if (pendingRejections.has(route.name) || routerRejections.has(route.name)) {
+        throw new DuplicateNamesError(route.name)
+      }
+
       const routerRoute = insertBaseRoute(route, options.base)
 
       if (isUnreachable(routerRoute)) {
@@ -95,50 +99,38 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
       addTargets(getRouteContext(route))
     }
 
+    function addRejection(rejection: Rejection & RejectionInternal): void {
+      const existing = pendingRejections.get(rejection.name) ?? routerRejections.get(rejection.name)
+
+      if (existing?.id === rejection.id) {
+        return
+      }
+
+      if (existing && !(rejection.name in BUILT_IN_REJECTIONS)) {
+        throw new DuplicateNamesError(rejection.name)
+      }
+
+      if (pendingRoutes.has(rejection.name) || routerRoutes.has(rejection.name)) {
+        throw new DuplicateNamesError(rejection.name)
+      }
+
+      pendingRejections.set(rejection.name, rejection)
+      addTargets(getRouteContext(rejection))
+    }
+
     function addTargets(targets: readonly RouteContext[]): void {
       for (const target of targets) {
-        if (isRoute(target) && !isRejection(target)) {
-          addRoute(target)
-        }
-
         if (isRejection(target)) {
-          const existing = pendingRejections.get(target.name)
+          addRejection(target)
 
-          if (existing && existing.id !== target.id && !(target.name in BUILT_IN_REJECTIONS)) {
-            throw new DuplicateNamesError(target.name)
-          }
-
-          const registered = routerRejections.get(target.name)
-
-          if (existing?.id === target.id || registered?.id === target.id) {
-            continue
-          }
-
-          pendingRejections.set(target.name, target)
-          addTargets(getRouteContext(target))
+          continue
         }
+
+        addRoute(target)
       }
     }
 
     addTargets(context)
-
-    for (const [name] of pendingRoutes) {
-      if (pendingRejections.has(name) || routerRejections.has(name)) {
-        throw new DuplicateNamesError(name)
-      }
-    }
-
-    for (const [name, rejection] of pendingRejections) {
-      if (pendingRoutes.has(name) || routerRoutes.has(name)) {
-        throw new DuplicateNamesError(name)
-      }
-
-      const existing = routerRejections.get(name)
-
-      if (existing && existing.id !== rejection.id && !(name in BUILT_IN_REJECTIONS)) {
-        throw new DuplicateNamesError(name)
-      }
-    }
 
     for (const [name, route] of pendingRoutes) {
       routerRoutes.set(name, route)
