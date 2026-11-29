@@ -195,10 +195,6 @@ export function createRouter<
 
     const to = find(url, options) ?? null
 
-    if (isExternal(url)) {
-      return navigate(to, url, options)
-    }
-
     if (!to) {
       return reject('NotFound', {
         updateHistory: true,
