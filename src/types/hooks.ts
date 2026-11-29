@@ -16,7 +16,7 @@ import { NavigationProgressTracker } from '@/services/createNavigationProgress'
 
 export function getHooks(value: Record<string, unknown> | undefined | null): Hooks[] {
   if (isResolvedRoute(value)) {
-    return [value.hooks]
+    return value.hooks
   }
 
   return !!value && (isRoute(value) || isRejection(value)) ? value.hooks : []

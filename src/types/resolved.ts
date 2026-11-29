@@ -42,7 +42,7 @@ export function isResolvedRejection(value: unknown): value is ResolvedRejection 
 export type ResolvedRouteInternal = {
   [IS_RESOLVED_ROUTE_SYMBOL]: true,
   schema: UrlSchema,
-  hooks: Hooks,
+  hooks: Hooks[],
   getRouteTitle: GetRouteTitle,
 }
 

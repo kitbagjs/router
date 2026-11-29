@@ -1,4 +1,3 @@
-import { createResolvedHooks } from '@/services/createResolvedHooks'
 import { getMatchedLoaders } from '@/services/getMatchedLoaders'
 import { parseUrl, updateUrl } from '@/services/urlParser'
 import { createCanonicalUrl } from '@/services/createCanonicalUrl'
@@ -92,19 +91,13 @@ export function createResolvedRoute(route: Route, params: Record<string, unknown
     return route.getTitle(to)
   }
 
-  const internal = {
-    [IS_RESOLVED_ROUTE_SYMBOL]: true,
-    schema: route.schema,
-    getRouteTitle,
-  } satisfies Omit<ResolvedRouteInternal, 'hooks'>
-
   const resolvedRoute: ResolvedRoute & ResolvedRouteInternal = {
     kind: 'route',
-    ...internal,
+    [IS_RESOLVED_ROUTE_SYMBOL]: true,
+    schema: route.schema,
+    hooks: getHooks(route),
+    getRouteTitle,
     loaders: Object.fromEntries(getMatchedLoaders(route.matches).map(({ loader, location }) => [location.name, loader])),
-    get hooks() {
-      return createResolvedHooks(getHooks(route))
-    },
     ...createParamGetters({ schema: route.schema, params }),
     id: route.id,
     name: route.name,
