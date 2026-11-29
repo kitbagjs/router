@@ -238,7 +238,7 @@ export function createRouter<
       case 'REJECT':
         progress.abort()
         controller.abort()
-        await reject(response.type, { ...options, updateHistory: options.updateHistory !== false, prefetch: undefined, to, from, url })
+        await reject(response.type, { updateHistory: true, ...options, prefetch: undefined, to, from, url })
 
         return
 
