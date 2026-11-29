@@ -1,14 +1,12 @@
-import { App, computed, ref } from 'vue'
-import { RouterRoute } from '@/types/routerRoute'
-import { createResolvedRejection } from '@/services/createResolvedRejection'
 import { createPath } from '@/services/history'
+import { App, computed, ref } from 'vue'
 import { createRouterRoute } from '@/services/createRouterRoute'
 import { createIsExternal } from '@/services/createIsExternal'
 import { createActivityTracker } from '@/services/createActivityTracker'
 import { SsrOptionRequiredError } from '@/errors/ssrOptionRequiredError'
 import { parseUrl, updateUrl } from '@/services/urlParser'
 import { createRouterNavigation } from '@/services/createRouterNavigation'
-import { createNavigationProgress } from '@/services/createNavigationProgress'
+import { createNavigationProgress, NavigationProgressTracker } from '@/services/createNavigationProgress'
 import { getRouteData } from '@/services/getRouteData'
 import { getComputations } from '@/services/getComputations'
 import { getAsyncComponents, loadAsyncComponents } from '@/utilities/components'
@@ -26,11 +24,13 @@ import { IS_ROUTER_SYMBOL, RouterInternal } from '@/types/routerInternal'
 import { RouterPushInternal, RouterPushOptionsInternal, RouterReplaceInternal, RouterReplaceOptionsInternal } from '@/types/routerNavigationInternal'
 import { RoutesName } from '@/types/routesMap'
 import { UrlString, isUrlString } from '@/types/urlString'
+import { ComputationResponse, ComputationStore } from '@/services/createComputationStore'
 import { createVisibilityObserver } from './createVisibilityObserver'
 import { visibilityObserverKey } from '@/compositions/useVisibilityObserver'
 import { RouterResolve, RouterResolveOptions } from '@/types/routerResolve'
 import { RouteNotFoundError } from '@/errors/routeNotFoundError'
 import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRejection } from '@/services/createResolvedRejection'
 import { isResolvedRejection, ResolvedRoute } from '@/types/resolved'
 import { RejectContext, RouterReject } from '@/types/routerReject'
 import { EmptyRouterPlugin, RouterPlugin } from '@/types/routerPlugin'
@@ -53,14 +53,13 @@ import { setupRouterDevtools } from '@/devtools/createRouterDevtools'
 import { getMatchForUrl } from './getMatchesForUrl'
 import { pathHasTrailingSlash, removeTrailingSlashesFromPath } from '@/utilities/trailingSlashes'
 import { setDocumentTitle } from '@/utilities/setDocumentTitle'
-import { ComputationResponse, ComputationStore } from '@/services/createComputationStore'
 import { hasViewTransition, ViewTransitionConfig } from '@/types/viewTransition'
 import { createViewTransitions, PendingViewTransition } from '@/services/createViewTransitions'
 import { getViewTransitionTypes, supportsViewTransitions } from '@/utilities/viewTransition'
 import { NavigationBehavior } from '@/types/navigation'
 import { getNavigationOption, getRouteNavigationOption } from '@/utilities/navigation'
 
-type NavigationResponse = {
+type RouterNavigationResponseEvent = {
   to: ResolvedRoute | null,
   from: ResolvedRoute | null,
   response: ComputationResponse,
@@ -85,10 +84,26 @@ type RejectOptions = RouterUpdateOptions & RejectContext & {
   url?: string,
 }
 
+type RunHooksContext = {
+  controller: AbortController,
+  to: ResolvedRoute | null,
+  from: ResolvedRoute | null,
+}
+
 type ViewTransitionOptions = {
   to: ResolvedRoute | null,
   from: ResolvedRoute | null,
   options: RouterUpdateOptions,
+  enabled: boolean,
+}
+
+type RunBeforeHooksContext = RunHooksContext & {
+  url: string,
+  options: RouterUpdateOptions,
+  progress: NavigationProgressTracker,
+}
+
+type RunAfterHooksContext = RunHooksContext & {
   enabled: boolean,
 }
 
@@ -180,6 +195,99 @@ export function createRouter<
     return getMatchForUrl(filteredRoutes, url, { ...resolveOptions, ...parseOptions })
   }
 
+  /**
+   * Records a navigation's url in history, unless the navigation keeps the current entry.
+   */
+  function updateNavigationHistory(url: string, options: RouterUpdateOptions): void {
+    if (options.updateHistory === false) {
+      return
+    }
+
+    if (options.traversal) {
+      options.traversal.commit()
+    } else {
+      history.update(url, options)
+    }
+  }
+
+  /**
+   * Runs the before hooks for a navigation and reacts to their response.
+   */
+  async function runBeforeHooks({ controller, to, from, url, options, progress }: RunBeforeHooksContext): Promise<void> {
+    const response = await hooks.runBeforeRouteHooks({ to, from, signal: controller.signal, progress })
+
+    if (controller.signal.aborted) {
+      return
+    }
+
+    switch (response.status) {
+      case 'ABORT':
+        options.traversal?.restore()
+        progress.abort()
+        controller.abort()
+
+        return
+
+      case 'PUSH':
+      case 'REDIRECT':
+        await push(...response.to)
+        controller.abort()
+
+        return
+
+      case 'REJECT':
+        progress.abort()
+        controller.abort()
+        await reject(response.type, { ...options, updateHistory: options.updateHistory !== false, prefetch: undefined, to, from, url })
+
+        return
+
+      case 'SUCCESS':
+        if (isExternal(url)) {
+          updateNavigationHistory(url, options)
+        }
+
+        return
+
+      default:
+        const exhaustive: never = response
+        throw new Error(`Switch is not exhaustive for before hook response status: ${JSON.stringify(exhaustive)}`)
+    }
+  }
+
+  /**
+   * Runs the after hooks for a navigation and reacts to their response.
+   */
+  async function runAfterHooks({ controller, to, from, enabled }: RunAfterHooksContext): Promise<void> {
+    if (!enabled) {
+      return
+    }
+
+    const response = await hooks.runAfterRouteHooks({ to, from, signal: controller.signal })
+
+    if (controller.signal.aborted) {
+      return
+    }
+
+    switch (response.status) {
+      case 'PUSH':
+        await push(...response.to)
+        break
+
+      case 'REJECT':
+        controller.abort()
+        await reject(response.type, { to, from })
+        break
+
+      case 'SUCCESS':
+        break
+
+      default:
+        const exhaustive: never = response
+        throw new Error(`Switch is not exhaustive for after hook response status: ${JSON.stringify(exhaustive)}`)
+    }
+  }
+
   const set = activity.wrap(async (url: string, options: RouterUpdateOptions = {}): Promise<void> => {
     if (pathHasTrailingSlash(url) && shouldRemoveTrailingSlashes) {
       const cleanedUrl = removeTrailingSlashesFromPath(url)
@@ -195,7 +303,7 @@ export function createRouter<
 
     const to = find(url, options) ?? null
 
-    if (!to) {
+    if (!to && !isExternal(url)) {
       return reject('NotFound', {
         updateHistory: true,
         ...options,
@@ -218,12 +326,7 @@ export function createRouter<
       inert: isSSR || options.hydrating,
     })
 
-    const transition = getViewTransition({
-      to,
-      from,
-      options,
-      enabled: !isSSR && !external,
-    })
+    const transition = getViewTransition({ to, from, options, enabled: !isSSR && !external })
 
     const { isBlockingNavigation } = getNavigationOption({
       routerNavigation,
@@ -231,56 +334,11 @@ export function createRouter<
       navigation: options.navigation,
     })
 
-    function updateNavigationHistory(): void {
-      if (options.updateHistory === false) {
-        return
-      }
-
-      if (options.traversal) {
-        options.traversal.commit()
-      } else {
-        history.update(url, options)
-      }
-    }
-
     async function beforeNavigation(controller: AbortController): Promise<void> {
-      const response = await hooks.runBeforeRouteHooks({ to, from, signal: controller.signal, progress })
+      await runBeforeHooks({ controller, to, from, url, options, progress })
 
       if (controller.signal.aborted) {
         return
-      }
-
-      switch (response.status) {
-        case 'ABORT':
-          options.traversal?.restore()
-          progress.abort()
-          controller.abort()
-
-          return
-
-        case 'PUSH':
-        case 'REDIRECT':
-          controller.abort()
-          await push(...response.to)
-
-          return
-
-        case 'REJECT':
-          progress.abort()
-          controller.abort()
-          await reject(response.type, { ...options, updateHistory: options.updateHistory !== false, prefetch: undefined, to, from, url })
-
-          return
-
-        case 'SUCCESS':
-          if (external) {
-            updateNavigationHistory()
-          }
-          break
-
-        default:
-          const exhaustive: never = response
-          throw new Error(`Switch is not exhaustive for before hook response status: ${JSON.stringify(exhaustive)}`)
       }
 
       if (transition) {
@@ -290,49 +348,17 @@ export function createRouter<
       }
     }
 
-    async function afterNavigation(controller: AbortController): Promise<void> {
-      if (external) {
-        progress.close()
-      }
-
-      if (isSSR) {
-        return
-      }
-
-      const response = await hooks.runAfterRouteHooks({ to, from, signal: controller.signal })
-
-      if (controller.signal.aborted) {
-        return
-      }
-
-      switch (response.status) {
-        case 'PUSH':
-          await push(...response.to)
-          break
-
-        case 'REJECT':
-          controller.abort()
-          await reject(response.type, { to, from })
-          break
-
-        case 'SUCCESS':
-          break
-
-        default:
-          const exhaustive: never = response
-          throw new Error(`Switch is not exhaustive for after hook response status: ${JSON.stringify(exhaustive)}`)
-      }
-    }
-
     function commitNavigation(work: Promise<unknown>[], controller: AbortController): void {
-      updateNavigationHistory()
+      // only an external url navigates without a route, and external navigations never commit
+      if (!to) {
+        return
+      }
+
+      updateNavigationHistory(url, options)
       activity.add(...work)
       progress.track(...work)
-      if (to) {
-        routerRoute.updateRoute(to)
-        progress.close()
-      }
-
+      routerRoute.updateRoute(to)
+      progress.close()
       started.value = true
 
       if (!options.hydrating) {
@@ -340,36 +366,26 @@ export function createRouter<
       }
     }
 
-    let before
-
-    if (!options.hydrating) {
-      before = beforeNavigation
-    }
-
-    let startTransition
-
-    if (transition) {
-      startTransition = viewTransitions.start
-    }
-
     try {
       await navigation.run({
         route: to,
+        prefetch: options.prefetch,
         compute: (store) => {
-          if (!to) {
-            return []
+          return to ? [...store.compute(to, getComputations(to)), ...loadAsyncComponents(to)] : []
+        },
+        before: options.hydrating ? undefined : beforeNavigation,
+        after: (controller) => {
+          if (external) {
+            progress.close()
           }
 
-          return [...store.compute(to, getComputations(to)), ...loadAsyncComponents(to)]
+          return runAfterHooks({ controller, to, from, enabled: !isSSR })
         },
-        prefetch: options.prefetch,
-        before,
-        after: afterNavigation,
         commit: !external,
         prepare: !options.hydrating && (Boolean(transition) || isBlockingNavigation),
-        transition: startTransition,
-        onResponse: (response) => onNavigationResponse({ response, to, from }),
+        transition: transition ? viewTransitions.start : undefined,
         onCommit: commitNavigation,
+        onResponse: (response) => onNavigationResponse({ response, to, from }),
       })
     } finally {
       if (navigation.active.value?.route !== to && transition) {
@@ -406,7 +422,7 @@ export function createRouter<
    * total never grows once the before hooks are under way.
    */
   function countRouteUnits(url: string, to: ResolvedRoute | null): number {
-    if (isExternal(url)) {
+    if (!to || isExternal(url)) {
       return 0
     }
 
@@ -414,10 +430,11 @@ export function createRouter<
   }
 
   /**
-   * Handles computation responses without holding up navigation. Superseded work cannot change the page
-   * or run error hooks.
+   * Props and loaders are handled the same way, and neither is awaited here: a push or a rejection from
+   * either is acted on whenever it arrives, without holding up the navigation that started it. Once that
+   * navigation is superseded, its outcomes can no longer change the page or run error hooks.
    */
-  function onNavigationResponse({ response, to, from }: NavigationResponse): void {
+  function onNavigationResponse({ response, to, from }: RouterNavigationResponseEvent): void {
     const work = (async (): Promise<void> => {
       switch (response.status) {
         case 'PUSH':
@@ -470,7 +487,7 @@ export function createRouter<
   }
 
   function getPushNavigation(
-    source: UrlString | RoutesName<TRoutes | TPlugin['routes']> | ResolvedRoute | RouterRoute,
+    source: UrlString | RoutesName<TRoutes | TPlugin['routes']> | ResolvedRoute,
     paramsOrOptions?: Record<string, unknown> | RouterPushOptionsInternal,
     maybeOptions?: RouterPushOptionsInternal,
   ): { url: string, options: RouterUpdateOptions, redirectStatus: RedirectStatus | undefined } {
@@ -505,7 +522,7 @@ export function createRouter<
   }
 
   const push: RouterPushInternal<TRoutes | TPlugin['routes']> = async (
-    source: UrlString | RoutesName<TRoutes | TPlugin['routes']> | ResolvedRoute | RouterRoute,
+    source: UrlString | RoutesName<TRoutes | TPlugin['routes']> | ResolvedRoute,
     paramsOrOptions?: Record<string, unknown> | RouterPushOptionsInternal,
     maybeOptions?: RouterPushOptionsInternal,
   ) => {
@@ -522,7 +539,7 @@ export function createRouter<
   }
 
   const replace: RouterReplaceInternal<TRoutes | TPlugin['routes']> = (
-    source: UrlString | RoutesName<TRoutes | TPlugin['routes']> | ResolvedRoute | RouterRoute,
+    source: UrlString | RoutesName<TRoutes | TPlugin['routes']> | ResolvedRoute,
     paramsOrOptions?: Record<string, unknown> | RouterReplaceOptionsInternal,
     maybeOptions?: RouterReplaceOptionsInternal,
   ) => {
@@ -547,7 +564,7 @@ export function createRouter<
   async function reject(type: string, options: RejectOptions = {}): Promise<void> {
     const rejection = getRejectionByType(type)
 
-    if (!rejection || stopped) {
+    if (!rejection) {
       return
     }
 
@@ -586,12 +603,7 @@ export function createRouter<
     push,
     getRouteData: (route) => {
       const active = navigation.active.value
-
-      if (active?.route !== route) {
-        return {}
-      }
-
-      return getRouteData(active.store, route)
+      return active ? getRouteData(active.store, route) : {}
     },
   })
 
@@ -640,8 +652,26 @@ export function createRouter<
    */
   async function hydrate(payload: RouterPayload): Promise<void> {
     const to = find(initialUrl, { state: initialState ?? undefined }) ?? null
-    let route = to
+    const route = getHydratingRoute(payload, to)
 
+    if (!route) {
+      return
+    }
+
+    const values = decodePayloadValues(route, payload.values, options?.transformer)
+
+    const store = navigation.createStore()
+
+    store.setEntries(values)
+
+    await navigate(route, initialUrl, { replace: true, state: initialState, hydrating: true, prefetch: store })
+  }
+
+  /**
+   * The route or rejection the server rendered for the initial url, running the rejection's hooks when
+   * it rendered one.
+   */
+  function getHydratingRoute(payload: RouterPayload, to: ResolvedRoute | null): ResolvedRoute | undefined {
     if (payload.kind === 'reject') {
       const rejection = getRejectionByType(payload.rejection)
 
@@ -649,25 +679,18 @@ export function createRouter<
         return
       }
 
-      route = createResolvedRejection(rejection, { href: initialUrl, state: initialState }, to)
       hooks.runRejectionHooks(rejection, { to, from: null })
+
+      return createResolvedRejection(rejection, { href: initialUrl, state: initialState }, to)
     }
 
-    if (!route) {
-      route = createResolvedRejection(notFoundRejection, { href: initialUrl, state: initialState })
-      hooks.runRejectionHooks(notFoundRejection, { to, from: null })
+    if (to) {
+      return to
     }
 
-    const store = navigation.createStore()
-    const values = decodePayloadValues(route, payload.values, options?.transformer)
-    store.setEntries(values)
+    hooks.runRejectionHooks(notFoundRejection, { to, from: null })
 
-    await navigate(route, initialUrl, {
-      replace: true,
-      state: initialState,
-      hydrating: true,
-      prefetch: store,
-    })
+    return createResolvedRejection(notFoundRejection, { href: initialUrl, state: initialState })
   }
 
   function start(): Promise<void> {
@@ -727,14 +750,9 @@ export function createRouter<
     }
 
     const rejection = currentRejection.value
-    const current = navigation.active.value
-
-    if (!current?.route) {
-      throw new Error('Expected an active navigation after rendering')
-    }
-
     const title = await getTitle()
-    const { values, failures } = encodePayloadValues(current.route, current.store.getEntries(), options?.transformer)
+    const resolved = routerRoute.getResolvedRoute()
+    const { values, failures } = encodePayloadValues(resolved, navigation.active.value?.store.getEntries() ?? [], options?.transformer)
 
     if (rejection) {
       return {
