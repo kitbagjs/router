@@ -315,7 +315,7 @@ test('rejection hooks are called correctly', async () => {
   const onRejection = vi.fn()
 
   const rejection = createRejection({
-    type: 'CustomRejection',
+    name: 'CustomRejection',
 
     status: 404,
   })
