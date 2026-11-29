@@ -1,7 +1,7 @@
 import { genericRejection } from '@/components/rejection'
 import { IS_REJECTION_SYMBOL, Rejection, RejectionInternal, RejectionOptions, RejectionWithMethods } from '@/types/rejection'
 import { markRaw } from 'vue'
-import { createRouteDefinition } from '@/services/createRoute'
+import { createRouteDefinition } from '@/services/createRouteDefinition'
 import { withRouteMethods } from '@/services/withRouteMethods'
 import { Route } from '@/types/route'
 import { addViewToMatch, toView } from '@/services/addView'
