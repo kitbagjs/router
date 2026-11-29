@@ -240,11 +240,6 @@ export function createRouter<
         return
 
       case 'SUCCESS':
-        // a rejection renders at the url of the navigation it rejected
-        if (isResolvedRejection(to)) {
-          return
-        }
-
         updateHistory(url, options)
 
         return
@@ -574,7 +569,7 @@ export function createRouter<
     const route = createResolvedRejection(rejection, { href: url, state }, to)
 
     hooks.runRejectionHooks(rejection, { to, from })
-    return navigate(route, url)
+    return navigate(route, url, { replace: true, state: history.location.state })
   }
 
   const currentRejection = computed(() => {
