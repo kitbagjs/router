@@ -4,7 +4,7 @@ import { createRouterRoute } from '@/services/createRouterRoute'
 import { createIsExternal } from '@/services/createIsExternal'
 import { createActivityTracker } from '@/services/createActivityTracker'
 import { SsrOptionRequiredError } from '@/errors/ssrOptionRequiredError'
-import { getUrlPath, parseUrl, updateUrl } from '@/services/urlParser'
+import { parseUrl, updateUrl } from '@/services/urlParser'
 import { createRouterNavigation, RouterNavigationResponseEvent, RouterNavigationStore } from '@/services/createRouterNavigation'
 import { createNavigationProgress, NavigationProgressTracker } from '@/services/createNavigationProgress'
 import { getRouteData } from '@/services/getRouteData'
@@ -230,7 +230,7 @@ export function createRouter<
         if (options.traversal) {
           options.traversal.commit()
         } else {
-          history.update(getHistoryUrl(url), options)
+          history.update(url, options)
         }
         reject(response.type, { to, from })
         progress.abort()
@@ -241,7 +241,7 @@ export function createRouter<
         if (options.traversal) {
           options.traversal.commit()
         } else {
-          history.update(getHistoryUrl(url), options)
+          history.update(url, options)
         }
 
         return true
@@ -250,17 +250,6 @@ export function createRouter<
         const exhaustive: never = response
         throw new Error(`Switch is not exhaustive for before hook response status: ${JSON.stringify(exhaustive)}`)
     }
-  }
-
-  /**
-   * History only understands paths, so an internal url is written without its host.
-   */
-  function getHistoryUrl(url: string): string {
-    if (isExternal(url)) {
-      return url
-    }
-
-    return getUrlPath(url)
   }
 
   /**
