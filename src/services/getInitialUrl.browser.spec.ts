@@ -37,6 +37,22 @@ test('hash mode without a hash starts at the root', () => {
   expect(response).toBe(`${origin}/`)
 })
 
+test('hash mode adds a leading slash to the hash', () => {
+  vi.stubGlobal('location', { origin, hash: '#foo' })
+
+  const response = getInitialUrl(undefined, 'hash')
+
+  expect(response).toBe(`${origin}/foo`)
+})
+
+test('hash mode without an origin reads only the hash', () => {
+  vi.stubGlobal('location', { origin: 'null', hash: '#/foo' })
+
+  const response = getInitialUrl(undefined, 'hash')
+
+  expect(response).toBe('/foo')
+})
+
 test('a given initial url wins over the hash', () => {
   vi.stubGlobal('location', { hash: '#/dashboard' })
 
