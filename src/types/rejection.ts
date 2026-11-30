@@ -71,6 +71,7 @@ export type RejectionOptions<TName extends string = string> = RejectionNameOptio
   viewTransition?: ViewTransitionConfig,
   /**
    * The component rendered while this rejection is in effect.
+   * @deprecated Use addView instead.
    */
   component?: Component,
   /**
