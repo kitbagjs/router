@@ -31,9 +31,9 @@ export function stringifyUrl(parts: UrlPartsInput): UrlString {
 }
 
 export function getUrlPath(url: string): string {
-  const { path, query, hash } = parseUrl(url)
+  const { pathname, search, hash } = new URL(url, FALLBACK_HOST)
 
-  return stringifyUrl({ path, query, hash })
+  return `${pathname}${search}${hash}`
 }
 
 export function parseUrl(value: string): UrlParts {
