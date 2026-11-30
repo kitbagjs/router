@@ -14,6 +14,19 @@ import { ComponentHook, getHooks } from '@/types/hooks'
 import { Hooks } from '@/models/hooks'
 import { RouteContext } from '@/types/routeContext'
 
+type RouterRouteRegistry = {
+  routes: (Route & RouteInternal)[],
+  rejections: (Rejection & RejectionInternal)[],
+  addHookContext: (hook: ComponentHook | AnyHook) => void,
+  addContext: (context: readonly RouteContext[]) => void,
+  stop: () => void,
+  getRouteByName: (name: string) => Route | undefined,
+  getRejectionByType: {
+    (name: BuiltInRejectionType): Rejection & RejectionInternal,
+    (name: string): (Rejection & RejectionInternal) | undefined,
+  },
+}
+
 /**
  * Takes in routes and plugins and returns a list of routes with the base route inserted if provided.
  * Also checks for duplicate names and unreachable paths in the routes.
@@ -21,8 +34,7 @@ import { RouteContext } from '@/types/routeContext'
  * @throws {DuplicateNamesError} If there are duplicate names in the routes.
  * @throws {UnreachableRouteError} If a named route's path does not start with `/`.
  */
-// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlugin[] = [], options: RouterOptions = {}) {
+export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlugin[] = [], options: RouterOptions = {}): RouterRouteRegistry {
   const routerRoutes = new Map<string, Route & RouteInternal>()
   const routerRejections = new Map<string, Rejection & RejectionInternal>()
 
@@ -32,7 +44,7 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
   ]
 
   const allRejections = [
-    ...Object.entries(BUILT_IN_REJECTIONS).map(([type, status]) => createRejection({ type, status })),
+    ...Object.entries(BUILT_IN_REJECTIONS).map(([type, status]) => createRejection({ name: type, status })),
     ...options.rejections ?? [],
     ...plugins.map((plugin) => plugin.rejections),
   ]
@@ -58,7 +70,7 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
     const pendingRoutes = new Map<string, Route & RouteInternal>()
     const pendingRejections = new Map<string, Rejection & RejectionInternal>()
 
-    function addRoute(route: Route): void {
+    function addRoute(route: RouteContext): void {
       if (!isRoute(route) || !isNamedRoute(route)) {
         return
       }
@@ -73,6 +85,10 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
         return
       }
 
+      if (pendingRejections.has(route.name) || routerRejections.has(route.name)) {
+        throw new DuplicateNamesError(route.name)
+      }
+
       const routerRoute = insertBaseRoute(route, options.base)
 
       if (isUnreachable(routerRoute)) {
@@ -83,15 +99,34 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
       addTargets(getRouteContext(route))
     }
 
+    function addRejection(rejection: Rejection & RejectionInternal): void {
+      const existing = pendingRejections.get(rejection.name) ?? routerRejections.get(rejection.name)
+
+      if (existing?.id === rejection.id) {
+        return
+      }
+
+      if (existing && !(rejection.name in BUILT_IN_REJECTIONS)) {
+        throw new DuplicateNamesError(rejection.name)
+      }
+
+      if (pendingRoutes.has(rejection.name) || routerRoutes.has(rejection.name)) {
+        throw new DuplicateNamesError(rejection.name)
+      }
+
+      pendingRejections.set(rejection.name, rejection)
+      addTargets(getRouteContext(rejection))
+    }
+
     function addTargets(targets: readonly RouteContext[]): void {
       for (const target of targets) {
-        if (isRoute(target)) {
-          addRoute(target)
+        if (isRejection(target)) {
+          addRejection(target)
+
+          continue
         }
 
-        if (isRejection(target)) {
-          pendingRejections.set(target.name, target)
-        }
+        addRoute(target)
       }
     }
 

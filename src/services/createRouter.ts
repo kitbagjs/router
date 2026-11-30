@@ -1,5 +1,5 @@
 import { createPath } from '@/services/history'
-import { App, ref } from 'vue'
+import { App, computed, ref } from 'vue'
 import { createRouterRoute } from '@/services/createRouterRoute'
 import { createIsExternal } from '@/services/createIsExternal'
 import { createActivityTracker } from '@/services/createActivityTracker'
@@ -19,7 +19,6 @@ import { warnMissingPayload } from '@/utilities/warnMissingPayload'
 import { decodePayloadValues, encodePayloadValues, getHydratingPayload, payloadToScript, RouterPayload } from '@/services/payload'
 import { setStateValues } from '@/services/state'
 import { Routes } from '@/types/route'
-import { NOT_FOUND_REJECTION_TYPE } from '@/types/rejection'
 import { Router, RouterOptions, ServerRenderResponse, RedirectStatus } from '@/types/router'
 import { IS_ROUTER_SYMBOL, RouterInternal } from '@/types/routerInternal'
 import { RouterPushInternal, RouterPushOptionsInternal, RouterReplaceInternal, RouterReplaceOptionsInternal } from '@/types/routerNavigationInternal'
@@ -31,7 +30,8 @@ import { visibilityObserverKey } from '@/compositions/useVisibilityObserver'
 import { RouterResolve, RouterResolveOptions } from '@/types/routerResolve'
 import { RouteNotFoundError } from '@/errors/routeNotFoundError'
 import { createResolvedRoute } from '@/services/createResolvedRoute'
-import { ResolvedRoute } from '@/types/resolved'
+import { createResolvedRejection } from '@/services/createResolvedRejection'
+import { isResolvedRejection, ResolvedRoute } from '@/types/resolved'
 import { RejectContext, RouterRejectInternal } from '@/types/routerReject'
 import { EmptyRouterPlugin, RouterPlugin } from '@/types/routerPlugin'
 import { getRoutesForRouter } from './getRoutesForRouter'
@@ -53,7 +53,6 @@ import { setupRouterDevtools } from '@/devtools/createRouterDevtools'
 import { getMatchForUrl } from './getMatchesForUrl'
 import { pathHasTrailingSlash, removeTrailingSlashesFromPath } from '@/utilities/trailingSlashes'
 import { setDocumentTitle } from '@/utilities/setDocumentTitle'
-import { createCurrentRejection } from '@/services/createCurrentRejection'
 import { hasViewTransition, ViewTransitionConfig } from '@/types/viewTransition'
 import { createViewTransitions, PendingViewTransition } from '@/services/createViewTransitions'
 import { getViewTransitionTypes, supportsViewTransitions } from '@/utilities/viewTransition'
@@ -164,7 +163,6 @@ export function createRouter<
   } = getRoutesForRouter(routesOrArrayOfRoutes, plugins, options)
   const notFoundRejection = getRejectionByType('NotFound')
   const navigation = createRouterNavigation()
-  const notFoundRoute = createResolvedRoute(notFoundRejection.route)
 
   const hooks = createRouterHooks({ redirectStatus, onHookAdded: addHookContext })
 
@@ -193,6 +191,17 @@ export function createRouter<
   }
 
   /**
+   * Records a navigation's url in history.
+   */
+  function updateHistory(url: string, options: RouterUpdateOptions): void {
+    if (options.traversal) {
+      options.traversal.commit()
+    } else {
+      history.update(url, options)
+    }
+  }
+
+  /**
    * Runs the before hooks for a navigation and reacts to their response.
    */
   async function runBeforeHooks({ controller, to, from, url, options, progress }: RunBeforeHooksContext): Promise<void> {
@@ -218,23 +227,15 @@ export function createRouter<
         return
 
       case 'REJECT':
-        if (options.traversal) {
-          options.traversal.commit()
-        } else {
-          history.update(url, options)
-        }
-        reject(response.type, { to, from })
+        updateHistory(url, options)
         progress.abort()
         controller.abort()
+        await reject(response.type, { to, from })
 
         return
 
       case 'SUCCESS':
-        if (options.traversal) {
-          options.traversal.commit()
-        } else {
-          history.update(url, options)
-        }
+        updateHistory(url, options)
 
         return
 
@@ -265,7 +266,7 @@ export function createRouter<
 
       case 'REJECT':
         controller.abort()
-        reject(response.type, { to, from })
+        await reject(response.type, { to, from })
         break
 
       case 'SUCCESS':
@@ -291,6 +292,17 @@ export function createRouter<
     }
 
     const to = find(url, options) ?? null
+
+    if (!to && !isExternal(url)) {
+      updateHistory(url, options)
+
+      return reject('NotFound', { to: null })
+    }
+
+    return navigate(to, url, options)
+  })
+
+  const navigate = activity.wrap(async (to: ResolvedRoute | null, url: string, options: RouterUpdateOptions = {}): Promise<void> => {
     const from = getFromRouteForHooks()
     const external = isExternal(url)
 
@@ -325,12 +337,9 @@ export function createRouter<
 
     function commitNavigation(work: Promise<unknown>[], controller: AbortController): void {
       if (!to) {
-        reject(NOT_FOUND_REJECTION_TYPE, { to, from })
-        progress.abort()
         return
       }
 
-      clearRejection()
       activity.add(...work)
       progress.track(...work)
       routerRoute.updateRoute(to)
@@ -537,26 +546,42 @@ export function createRouter<
     return push(source, options)
   }
 
-  const reject: RouterRejectInternal<TOptions['rejections'] | TPlugin['rejections']> = (type: string, { to = null, from = null }: RejectContext = {}) => {
+  const reject: RouterRejectInternal<TOptions['rejections'] | TPlugin['rejections']> = async (type: string, context: RejectContext = {}) => {
     const rejection = getRejectionByType(type)
 
     if (!rejection) {
       return
     }
 
-    const signal = navigation.cancel()
+    const current = getFromRouteForHooks()
+    const { to = current, from = current } = context
+    const url = createPath(history.location)
+    const { state } = history.location
+    const route = createResolvedRejection(rejection, { href: url, state }, to)
 
     hooks.runRejectionHooks(rejection, { to, from })
-
-    updateRejection(rejection)
-    started.value = true
-    updateTitle(signal)
+    return navigate(route, url, { replace: true, state })
   }
 
-  const { currentRejection, updateRejection, clearRejection } = createCurrentRejection()
+  const currentRejection = computed(() => {
+    const route = navigation.active.value?.route
+
+    if (isResolvedRejection(route)) {
+      return getRejectionByType(route.name) ?? null
+    }
+
+    return null
+  })
+
+  const initialState = history.location.state
+  const { host } = parseUrl(initialUrl)
+  const isExternal = createIsExternal(host)
+
+  const initialRoute = find(initialUrl, { state: initialState ?? undefined }) ?? createResolvedRejection(notFoundRejection, { href: initialUrl, state: initialState })
+
   const routerRoute = createRouterRoute<Router<TRoutes, TOptions, TPlugin>>({
     routerKey,
-    route: notFoundRoute,
+    route: initialRoute,
     push,
     getRouteData: (route) => {
       const active = navigation.active.value
@@ -568,7 +593,7 @@ export function createRouter<
    * The title that should currently be rendered.
    */
   async function getTitle(): Promise<string | undefined> {
-    return await currentRejection.value?.getTitle() ?? routerRoute.getResolvedRoute().getTitle()
+    return navigation.active.value?.route?.getTitle()
   }
 
   /**
@@ -587,10 +612,6 @@ export function createRouter<
 
     setDocumentTitle(title)
   }
-
-  const initialState = history.location.state
-  const { host } = parseUrl(initialUrl)
-  const isExternal = createIsExternal(host)
 
   let starting = false
   let stopped = false
@@ -613,35 +634,45 @@ export function createRouter<
    */
   async function hydrate(payload: RouterPayload): Promise<void> {
     const to = find(initialUrl, { state: initialState ?? undefined }) ?? null
+    const route = getHydratingRoute(payload, to)
 
-    if (!to) {
-      reject(NOT_FOUND_REJECTION_TYPE, { to, from: null })
-
+    if (!route) {
       return
     }
 
-    switch (payload.kind) {
-      case 'reject':
-        reject(payload.rejection, { to, from: null })
+    const values = decodePayloadValues(route, payload.values, options?.transformer)
 
-        return
+    const store = navigation.createStore()
 
-      case 'success': {
-        const values = decodePayloadValues(to, payload.values, options?.transformer)
+    store.setEntries(values)
 
-        const store = navigation.createStore()
+    await navigate(route, initialUrl, { replace: true, state: initialState, hydrating: true, prefetch: store })
+  }
 
-        store.setEntries(values)
+  /**
+   * The route or rejection the server rendered for the initial url, running the rejection's hooks when
+   * it rendered one.
+   */
+  function getHydratingRoute(payload: RouterPayload, to: ResolvedRoute | null): ResolvedRoute | undefined {
+    if (payload.kind === 'reject') {
+      const rejection = getRejectionByType(payload.rejection)
 
-        await set(initialUrl, { replace: true, state: initialState, hydrating: true, prefetch: store })
-
+      if (!rejection) {
         return
       }
 
-      default:
-        const exhaustive: never = payload
-        throw new Error(`Switch is not exhaustive for payload kind: ${JSON.stringify(exhaustive)}`)
+      hooks.runRejectionHooks(rejection, { to, from: null })
+
+      return createResolvedRejection(rejection, { href: initialUrl, state: initialState }, to)
     }
+
+    if (to) {
+      return to
+    }
+
+    hooks.runRejectionHooks(notFoundRejection, { to, from: null })
+
+    return createResolvedRejection(notFoundRejection, { href: initialUrl, state: initialState })
   }
 
   function start(): Promise<void> {
@@ -701,22 +732,20 @@ export function createRouter<
     }
 
     const rejection = currentRejection.value
+    const title = await getTitle()
+    const resolved = routerRoute.getResolvedRoute()
+    const { values, failures } = encodePayloadValues(resolved, navigation.active.value?.store.getEntries() ?? [], options?.transformer)
 
     if (rejection) {
-      const title = await getTitle()
-
       return {
         kind: 'reject',
         status: rejection.status ?? rejectStatus,
         rejection: rejection.name,
         title,
-        payload: payloadToScript({ kind: 'reject', url: initialUrl, rejection: rejection.name }),
+        failures,
+        payload: payloadToScript({ kind: 'reject', url: initialUrl, rejection: rejection.name, values }),
       }
     }
-
-    const title = await getTitle()
-    const resolved = routerRoute.getResolvedRoute()
-    const { values, failures } = encodePayloadValues(resolved, navigation.active.value?.store.getEntries() ?? [], options?.transformer)
 
     return {
       kind: 'success',
