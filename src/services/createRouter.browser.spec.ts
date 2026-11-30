@@ -6,6 +6,7 @@ import { component } from '@/utilities/testHelpers'
 import { createRejection } from './createRejection'
 import echo from '@/components/echo'
 import { getHooks } from '@/types/hooks'
+import { asUrlString } from '@/types/urlString'
 
 test.each(['startup', 'started'] as const)('unmounting the app releases router resources during %s', async (lifecycle) => {
   const route = createRoute({ name: 'home', path: '/' })
@@ -172,7 +173,7 @@ test('hash mode pushes a url on its own host into the hash', async () => {
   const router = createRouter([foo, bar], { historyMode: 'hash' })
   await router.start()
 
-  await router.push(`${window.location.origin}/bar`)
+  await router.push(asUrlString(`${window.location.origin}/bar`))
 
   expect(router.route.name).toBe('bar')
   expect(window.location.hash).toBe('#/bar')
