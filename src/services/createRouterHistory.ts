@@ -60,16 +60,18 @@ export function createRouterHistory({ mode, listener, initialUrl }: RouterHistor
   }
 
   const update: NavigationUpdate = (url, options) => {
+    const historyUrl = getHistoryUrl(url)
+
     restoring = undefined
     updating = true
 
     try {
       if (options?.replace) {
-        history.replace(getHistoryUrl(url), options.state)
+        history.replace(historyUrl, options.state)
         return
       }
 
-      history.push(getHistoryUrl(url), options?.state)
+      history.push(historyUrl, options?.state)
     } finally {
       remember()
       updating = false
