@@ -79,3 +79,12 @@ test('does not guess a traversal distance for an entry without an index', () => 
   expect(window.location.pathname).toBe('/external')
   history.stopListening()
 })
+
+test('hash mode writes a url on its own host into the hash without the host', () => {
+  window.history.replaceState(null, '', '/app')
+  const history = createRouterHistory({ initialUrl: window.location.href, mode: 'hash', listener: noop })
+
+  history.update(`${window.location.origin}/bar`)
+
+  expect(window.location.hash).toBe('#/bar')
+})

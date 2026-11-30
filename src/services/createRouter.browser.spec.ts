@@ -6,6 +6,7 @@ import { component } from '@/utilities/testHelpers'
 import { createRejection } from './createRejection'
 import echo from '@/components/echo'
 import { getHooks } from '@/types/hooks'
+import { asUrlString } from '@/types/urlString'
 
 test.each(['startup', 'started'] as const)('unmounting the app releases router resources during %s', async (lifecycle) => {
   const route = createRoute({ name: 'home', path: '/' })
@@ -163,4 +164,28 @@ test('given child has hoist, keeps parent context and components without parent 
   }))
 
   expect(wrapper.html()).toBe('<div class="parent"><i class="child"></i></div>')
+})
+
+test('hash mode pushes a url on its own host into the hash', async () => {
+  window.history.replaceState(null, '', '/app#/foo')
+  const foo = createRoute({ name: 'foo', path: '/foo' })
+  const bar = createRoute({ name: 'bar', path: '/bar' })
+  const router = createRouter([foo, bar], { historyMode: 'hash' })
+  await router.start()
+
+  await router.push(asUrlString(`${window.location.origin}/bar`))
+
+  expect(router.route.name).toBe('bar')
+  expect(window.location.hash).toBe('#/bar')
+})
+
+test('hash mode starts at an absolute initial url', async () => {
+  window.history.replaceState(null, '', '/app')
+  const foo = createRoute({ name: 'foo', path: '/foo' })
+  const router = createRouter([foo], { historyMode: 'hash', initialUrl: `${window.location.origin}/foo` })
+
+  await router.start()
+
+  expect(router.route.name).toBe('foo')
+  expect(window.location.hash).toBe('#/foo')
 })

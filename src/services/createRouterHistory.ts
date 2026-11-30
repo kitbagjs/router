@@ -1,6 +1,7 @@
 import { createBrowserHistory, createHashHistory, createMemoryHistory, createPath, History, Update } from '@/services/history'
 import { isBrowser } from '@/utilities/isBrowser'
-import { getUrlPath } from '@/services/urlParser'
+import { getUrlPath, parseUrl } from '@/services/urlParser'
+import { createIsExternal } from '@/services/createIsExternal'
 
 type NavigationPushOptions = {
   replace?: boolean,
@@ -37,6 +38,7 @@ type RouterHistoryOptions = {
 
 export function createRouterHistory({ mode, listener, initialUrl }: RouterHistoryOptions): RouterHistory {
   const history = createHistory(initialUrl, mode)
+  const isExternal = createIsExternal(parseUrl(initialUrl).host)
 
   let updating = false
   let committed = { key: history.location.key, index: history.index }
@@ -46,17 +48,30 @@ export function createRouterHistory({ mode, listener, initialUrl }: RouterHistor
     committed = { key: history.location.key, index: history.index }
   }
 
+  /**
+   * History only understands paths, so an internal url is written without its host.
+   */
+  function getHistoryUrl(url: string): string {
+    if (isExternal(url)) {
+      return url
+    }
+
+    return getUrlPath(url)
+  }
+
   const update: NavigationUpdate = (url, options) => {
+    const historyUrl = getHistoryUrl(url)
+
     restoring = undefined
     updating = true
 
     try {
       if (options?.replace) {
-        history.replace(url, options.state)
+        history.replace(historyUrl, options.state)
         return
       }
 
-      history.push(url, options?.state)
+      history.push(historyUrl, options?.state)
     } finally {
       remember()
       updating = false
