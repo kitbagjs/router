@@ -9,7 +9,9 @@ export function getInitialUrl(initialUrl?: string, mode?: RouterHistoryMode): st
 
   if (isBrowser()) {
     if (mode === 'hash') {
-      return window.location.hash.slice(1) || '/'
+      const path = window.location.hash.slice(1) || '/'
+
+      return `${window.location.origin}${path}`
     }
 
     return window.location.toString()
