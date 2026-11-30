@@ -1,17 +1,18 @@
 import { AnyHook } from '@/types/hook'
 import { Hooks } from '@/models/hooks'
-import { isResolvedRoute, RouterResolvedRouteUnion, ResolvedRouteUnion, ResolvedRejection } from '@/types/resolved'
+import { isResolvedRoute, RouterResolvedRouteUnion, ResolvedRouteUnion } from '@/types/resolved'
 import { AnyFunction, MaybePromise } from '@/types/utilities'
 import { isRoute, Route, Routes } from '@/types/route'
 import { RouterReject } from '@/types/routerReject'
 import { RouterPush } from '@/types/routerPush'
 import { RouterReplace } from '@/types/routerReplace'
-import { isRejection, Rejection, Rejections, DefaultNotFound } from '@/types/rejection'
+import { isRejection, Rejection, Rejections } from '@/types/rejection'
 import { RouteContext, RouteContextToRejection, RouteContextToRoute } from '@/types/routeContext'
 import { RouterAbort } from '@/types/routerAbort'
 import { RedirectHook } from '@/types/redirects'
 import { CallbackContextAbort, CallbackContextPush, CallbackContextRedirect, CallbackContextReject, CallbackContextSuccess } from '@/types/callbackContext'
 import { RouteUpdate } from '@/types/routeUpdate'
+import { RouterDestinations } from '@/types/routerDestinations'
 import { NavigationProgressTracker } from '@/services/createNavigationProgress'
 
 export function getHooks(value: Record<string, unknown> | undefined | null): Hooks[] {
@@ -26,7 +27,7 @@ export function combineHooks(parent: Route, child: Route): Hooks[] {
   return [...getHooks(parent), ...getHooks(child)]
 }
 
-type HookDestination<TRoute extends Route, TRejections extends Rejections, TSource extends Route = TRoute> = ResolvedRouteUnion<TRoute> | (TRejections[number] extends infer TRejection extends Route ? ResolvedRejection<TRejection, TSource> : never) | ResolvedRejection<DefaultNotFound, TSource>
+type HookRoute<TRoutes extends Routes, TRejections extends Rejections> = RouterDestinations<TRoutes, TRejections>[number]
 
 export type InternalRouteHooks<
   TRoute extends Route = Route,
@@ -172,139 +173,139 @@ export type BeforeHookContext<
 export type BeforeEnterHookContext<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
 > = BeforeHookContext<TRouteTo, TRoutes, TRejections> & {
-  from: HookDestination<TRouteFrom, TRejections, TRoutes[number]> | null,
+  from: ResolvedRouteUnion<TRouteFrom, TRoutes[number]> | null,
 }
 
 export type BeforeEnterHook<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
-> = (to: ResolvedRouteUnion<TRouteTo>, context: BeforeEnterHookContext<TRoutes, TRejections, TRouteTo, TRouteFrom>) => MaybePromise<void>
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
+> = (to: ResolvedRouteUnion<TRouteTo, TRoutes[number]>, context: BeforeEnterHookContext<TRoutes, TRejections, TRouteTo, TRouteFrom>) => MaybePromise<void>
 
 export type AddBeforeEnterHook<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
 > = AddHook<BeforeEnterHook<TRoutes, TRejections, TRouteTo, TRouteFrom>>
 
 export type BeforeUpdateHookContext<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
 > = BeforeHookContext<TRouteTo, TRoutes, TRejections> & {
-  from: HookDestination<TRouteFrom, TRejections, TRoutes[number]> | null,
+  from: ResolvedRouteUnion<TRouteFrom, TRoutes[number]> | null,
 }
 
 export type BeforeUpdateHook<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
-> = (to: ResolvedRouteUnion<TRouteTo>, context: BeforeUpdateHookContext<TRoutes, TRejections, TRouteTo, TRouteFrom>) => MaybePromise<void>
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
+> = (to: ResolvedRouteUnion<TRouteTo, TRoutes[number]>, context: BeforeUpdateHookContext<TRoutes, TRejections, TRouteTo, TRouteFrom>) => MaybePromise<void>
 
 export type AddBeforeUpdateHook<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
 > = AddHook<BeforeUpdateHook<TRoutes, TRejections, TRouteTo, TRouteFrom>>
 
 export type BeforeLeaveHookContext<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
 > = Omit<BeforeHookContext<TRouteTo, TRoutes, TRejections>, 'update'> & {
-  from: ResolvedRouteUnion<TRouteFrom>,
+  from: ResolvedRouteUnion<TRouteFrom, TRoutes[number]>,
 }
 
 export type BeforeLeaveHook<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
-> = (to: HookDestination<TRouteTo, TRejections, TRoutes[number]> | null, context: BeforeLeaveHookContext<TRoutes, TRejections, TRouteTo, TRouteFrom>) => MaybePromise<void>
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
+> = (to: ResolvedRouteUnion<TRouteTo, TRoutes[number]> | null, context: BeforeLeaveHookContext<TRoutes, TRejections, TRouteTo, TRouteFrom>) => MaybePromise<void>
 
 export type AddBeforeLeaveHook<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
 > = AddHook<BeforeLeaveHook<TRoutes, TRejections, TRouteTo, TRouteFrom>>
 
 export type AfterEnterHookContext<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
 > = AfterHookContext<TRouteTo, TRoutes, TRejections> & {
-  from: HookDestination<TRouteFrom, TRejections, TRoutes[number]> | null,
+  from: ResolvedRouteUnion<TRouteFrom, TRoutes[number]> | null,
 }
 
 export type AfterEnterHook<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
-> = (to: ResolvedRouteUnion<TRouteTo>, context: AfterEnterHookContext<TRoutes, TRejections, TRouteTo, TRouteFrom>) => MaybePromise<void>
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
+> = (to: ResolvedRouteUnion<TRouteTo, TRoutes[number]>, context: AfterEnterHookContext<TRoutes, TRejections, TRouteTo, TRouteFrom>) => MaybePromise<void>
 
 export type AddAfterEnterHook<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
 > = AddHook<AfterEnterHook<TRoutes, TRejections, TRouteTo, TRouteFrom>>
 
 export type AfterUpdateHookContext<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
 > = AfterHookContext<TRouteTo, TRoutes, TRejections> & {
-  from: HookDestination<TRouteFrom, TRejections, TRoutes[number]> | null,
+  from: ResolvedRouteUnion<TRouteFrom, TRoutes[number]> | null,
 }
 
 export type AfterUpdateHook<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
-> = (to: ResolvedRouteUnion<TRouteTo>, context: AfterUpdateHookContext<TRoutes, TRejections, TRouteTo, TRouteFrom>) => MaybePromise<void>
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
+> = (to: ResolvedRouteUnion<TRouteTo, TRoutes[number]>, context: AfterUpdateHookContext<TRoutes, TRejections, TRouteTo, TRouteFrom>) => MaybePromise<void>
 
 export type AddAfterUpdateHook<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
 > = AddHook<AfterUpdateHook<TRoutes, TRejections, TRouteTo, TRouteFrom>>
 
 export type AfterLeaveHookContext<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
 > = Omit<AfterHookContext<TRouteTo, TRoutes, TRejections>, 'update'> & {
-  from: ResolvedRouteUnion<TRouteFrom>,
+  from: ResolvedRouteUnion<TRouteFrom, TRoutes[number]>,
 }
 
 export type AfterLeaveHook<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
-> = (to: HookDestination<TRouteTo, TRejections, TRoutes[number]> | null, context: AfterLeaveHookContext<TRoutes, TRejections, TRouteTo, TRouteFrom>) => MaybePromise<void>
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
+> = (to: ResolvedRouteUnion<TRouteTo, TRoutes[number]> | null, context: AfterLeaveHookContext<TRoutes, TRejections, TRouteTo, TRouteFrom>) => MaybePromise<void>
 
 export type AddAfterLeaveHook<
   TRoutes extends Routes = Routes,
   TRejections extends Rejections = Rejections,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
+  TRouteTo extends Route = HookRoute<TRoutes, TRejections>,
+  TRouteFrom extends Route = HookRoute<TRoutes, TRejections>
 > = AddHook<AfterLeaveHook<TRoutes, TRejections, TRouteTo, TRouteFrom>>
 
 export type BeforeHookResponse = CallbackContextSuccess | CallbackContextPush | CallbackContextRedirect | CallbackContextReject | CallbackContextAbort
@@ -356,8 +357,8 @@ export type ErrorHookContext<
   TRejections extends Rejections = Rejections
 > = {
   remove: HookRemove,
-  to: HookDestination<TRoutes[number], TRejections> | null,
-  from: HookDestination<TRoutes[number], TRejections> | null,
+  to: ResolvedRouteUnion<HookRoute<TRoutes, TRejections>, TRoutes[number]> | null,
+  from: ResolvedRouteUnion<HookRoute<TRoutes, TRejections>, TRoutes[number]> | null,
   source: ErrorHookSource,
   reject: RouterReject<TRejections>,
   push: RouterPush<TRoutes>,

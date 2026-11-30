@@ -3,7 +3,7 @@ import { createRouter } from '@/services/createRouter'
 import { component } from '@/utilities/testHelpers'
 import { describe, test, expectTypeOf } from 'vitest'
 import { createRouterPlugin } from './createRouterPlugin'
-import { BuiltInRejectionType } from '@/types/rejection'
+import { BuiltInRejectionType, DefaultNotFound } from '@/types/rejection'
 import { createRejection } from './createRejection'
 import { AddBeforeEnterHook, AddBeforeUpdateHook, AddBeforeLeaveHook, AddAfterEnterHook, AddAfterUpdateHook, AddAfterLeaveHook, AddErrorHook, AddRejectionHook } from '@/types/hooks'
 import { RouterAbort } from '@/types/routerAbort'
@@ -42,6 +42,7 @@ describe('hooks', () => {
   const router = createRouter(routes, { initialUrl: '/' }, [plugin])
 
   type Routes = typeof routes | typeof pluginRoutes
+  type Destinations = Routes[number] | DefaultNotFound
 
   test('functions are correctly typed', () => {
     expectTypeOf(router.onBeforeRouteEnter).toEqualTypeOf<AddBeforeEnterHook<Routes, never>>()
@@ -107,7 +108,7 @@ describe('hooks', () => {
 
   test('context.update', () => {
     router.onBeforeRouteEnter((_to, context) => {
-      expectTypeOf(context.update).toEqualTypeOf<RouteUpdate<ResolvedRouteUnion<Routes[number]>>>()
+      expectTypeOf(context.update).toEqualTypeOf<RouteUpdate<ResolvedRouteUnion<Destinations>>>()
     })
   })
 
