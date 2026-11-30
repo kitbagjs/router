@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { parseUrl, stringifyUrl, updateUrl } from '@/services/urlParser'
+import { getUrlPath, parseUrl, stringifyUrl, updateUrl } from '@/services/urlParser'
 
 describe('parseUrl', () => {
   test('given relative url, returns host and protocol undefined', () => {
@@ -151,5 +151,16 @@ describe('stringifyUrl', () => {
     const url = stringifyUrl(parts)
 
     expect(url).toBe('/foo?bar=123')
+  })
+})
+
+describe('getUrlPath', () => {
+  test.each([
+    '/search?q=a%20b&ids=1,2&flag#results',
+    'https://kitbag.dev/search?q=a%20b&ids=1,2&flag#results',
+  ])('given %s, drops the host and keeps the rest as written', (url) => {
+    const path = getUrlPath(url)
+
+    expect(path).toBe('/search?q=a%20b&ids=1,2&flag#results')
   })
 })

@@ -8,7 +8,7 @@ test('when go is called, forwards call to window history', () => {
   vi.spyOn(window.history, 'go')
 
   const delta = random.number({ min: 0, max: 100 })
-  const history = createRouterHistory({ listener: noop })
+  const history = createRouterHistory({ initialUrl: '/', listener: noop })
 
   history.go(delta)
 
@@ -18,7 +18,7 @@ test('when go is called, forwards call to window history', () => {
 test('when back is called, forwards call to window history', () => {
   vi.spyOn(window.history, 'go')
 
-  const history = createRouterHistory({ listener: noop })
+  const history = createRouterHistory({ initialUrl: '/', listener: noop })
 
   history.back()
 
@@ -28,7 +28,7 @@ test('when back is called, forwards call to window history', () => {
 test('when forward is called, forwards call to window history', () => {
   vi.spyOn(window.history, 'go')
 
-  const history = createRouterHistory({ listener: noop })
+  const history = createRouterHistory({ initialUrl: '/', listener: noop })
 
   history.forward()
 
@@ -38,7 +38,7 @@ test('when forward is called, forwards call to window history', () => {
 test.each(['browser', 'hash'] as const)('restores an indexed %s entry without notifying the listener again', (mode) => {
   window.history.replaceState(null, '', '/')
   const listener = vi.fn()
-  const history = createRouterHistory({ mode, listener })
+  const history = createRouterHistory({ initialUrl: '/', mode, listener })
   history.startListening()
   history.update('/first', { state: { visit: 'first' } })
   const first = { url: window.location.href, state: window.history.state }
@@ -65,7 +65,7 @@ test.each(['browser', 'hash'] as const)('restores an indexed %s entry without no
 test('does not guess a traversal distance for an entry without an index', () => {
   window.history.replaceState(null, '', '/')
   const listener = vi.fn()
-  const history = createRouterHistory({ mode: 'browser', listener })
+  const history = createRouterHistory({ initialUrl: '/', mode: 'browser', listener })
   history.startListening()
   history.update('/first')
   const go = vi.spyOn(window.history, 'go').mockImplementation(() => {})

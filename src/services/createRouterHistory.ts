@@ -1,5 +1,6 @@
 import { createBrowserHistory, createHashHistory, createMemoryHistory, createPath, History, Update } from '@/services/history'
 import { isBrowser } from '@/utilities/isBrowser'
+import { getUrlPath } from '@/services/urlParser'
 
 type NavigationPushOptions = {
   replace?: boolean,
@@ -31,10 +32,11 @@ type RouterHistoryUpdate = Update & {
 type RouterHistoryOptions = {
   listener: (event: RouterHistoryUpdate) => void,
   mode?: RouterHistoryMode,
+  initialUrl: string,
 }
 
-export function createRouterHistory({ mode, listener }: RouterHistoryOptions): RouterHistory {
-  const history = createHistory(mode)
+export function createRouterHistory({ mode, listener, initialUrl }: RouterHistoryOptions): RouterHistory {
+  const history = createHistory(initialUrl, mode)
 
   let updating = false
   let committed = { key: history.location.key, index: history.index }
@@ -135,14 +137,14 @@ export function createRouterHistory({ mode, listener }: RouterHistoryOptions): R
   }
 }
 
-function createHistory(mode: RouterHistoryMode = 'auto'): History {
+function createHistory(initialUrl: string, mode: RouterHistoryMode = 'auto'): History {
   switch (mode) {
     case 'auto':
-      return isBrowser() ? createBrowserHistory() : createMemoryHistory()
+      return isBrowser() ? createBrowserHistory() : createHistory(initialUrl, 'memory')
     case 'browser':
       return createBrowserHistory()
     case 'memory':
-      return createMemoryHistory()
+      return createMemoryHistory({ initialEntries: [getUrlPath(initialUrl)] })
     case 'hash':
       return createHashHistory()
     default:
