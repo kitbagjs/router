@@ -7,19 +7,54 @@ import { createExternalRoute } from '@/services/createExternalRoute'
 import { UnreachableRouteError } from '@/errors/unreachableRouteError'
 import { createHook } from '@/services/createHook'
 import { createRejection } from '@/services/createRejection'
+import { DuplicateNamesError } from '@/errors/duplicateNamesError'
 
-test('returned rejections stay current when hook context adds or replaces definitions', () => {
+test('hook context can add a rejection but cannot replace it', () => {
   const denied = createRejection({ type: 'Denied' })
   const registry = getRoutesForRouter([])
   const { rejections } = registry
 
   registry.addHookContext(createHook({ context: [denied], hook: () => {} }))
-  expect(rejections).toContain(denied)
 
   const replacement = createRejection({ type: 'Denied', status: 403 })
-  registry.addHookContext(createHook({ context: [replacement], hook: () => {} }))
-  expect(rejections.filter((rejection) => rejection.type === 'Denied')).toEqual([replacement])
-  expect(registry.getRejectionByType('Denied')).toBe(replacement)
+  const hook = createHook({ context: [replacement], hook: () => {} })
+
+  expect(() => registry.addHookContext(hook)).toThrow(DuplicateNamesError)
+  expect(rejections).toContain(denied)
+  expect(registry.getRejectionByType('Denied')).toBe(denied)
+})
+
+test('route context can override a built-in rejection once', () => {
+  const notFound = createRejection({ type: 'NotFound' })
+  const route = createRoute({ name: 'home', path: '/', context: [notFound] })
+  const registry = getRoutesForRouter([route])
+
+  expect(registry.getRejectionByType('NotFound')).toBe(notFound)
+  expect(() => registry.addContext([createRejection({ type: 'NotFound' })])).toThrow(DuplicateNamesError)
+})
+
+test('reusing a rejection across options, plugins and context preserves the first definition', () => {
+  const denied = createRejection({ type: 'Denied' })
+  const plugin = createRouterPlugin({ rejections: [denied] })
+  const route = createRoute({ name: 'home', path: '/', context: [denied] })
+  const registry = getRoutesForRouter([route], [plugin], { rejections: [denied] })
+
+  expect(registry.getRejectionByType('Denied')).toBe(denied)
+})
+
+test('distinct overrides of a built-in in options and plugins throw', () => {
+  const plugin = createRouterPlugin({ rejections: [createRejection({ type: 'NotFound' })] })
+  const options = { rejections: [createRejection({ type: 'NotFound' })] }
+
+  expect(() => getRoutesForRouter([], [plugin], options)).toThrow(DuplicateNamesError)
+})
+
+test('routes and rejections cannot share a name in either registration order', () => {
+  const route = createRoute({ name: 'Denied', path: '/denied' })
+  const denied = createRejection({ type: 'Denied' })
+
+  expect(() => getRoutesForRouter([route], [], { rejections: [denied] })).toThrow(DuplicateNamesError)
+  expect(() => getRoutesForRouter([route]).addContext([denied])).toThrow(DuplicateNamesError)
 })
 
 test('given routes without names, removes routes from response', () => {
