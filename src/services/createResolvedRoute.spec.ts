@@ -129,3 +129,25 @@ test('is not a route or a url', () => {
   expect(isRoute(resolved)).toBe(false)
   expect(isUrl(resolved)).toBe(false)
 })
+
+test('returns default and named loaders from the route and its ancestors', () => {
+  const grandparent = createRoute({ path: '/grandparent' })
+    .addLoader(() => 'default')
+    .addLoader(() => 'ancestor', { name: 'ancestor' })
+  const parent = createRoute({ parent: grandparent, path: '/parent' })
+  const child = createRoute({ parent, path: '/child' })
+    .addLoader(() => 'child', { name: 'child' })
+
+  const route = createResolvedRoute(child)
+
+  expect(Object.keys(route.loaders)).toEqual(['default', 'ancestor', 'child'])
+  expect(route.loaders.default).toBe(route.matches[0].loaders.default)
+  expect(route.loaders.ancestor).toBe(route.matches[0].loaders.ancestor)
+  expect(route.loaders.child).toBe(route.matches[2].loaders.child)
+})
+
+test('returns an empty record for a route without loaders', () => {
+  const route = createResolvedRoute(createRoute({ path: '/' }))
+
+  expect(route.loaders).toEqual({})
+})
