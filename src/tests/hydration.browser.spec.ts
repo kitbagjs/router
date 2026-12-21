@@ -63,7 +63,7 @@ test('a payload whose route no longer matches rejects with NotFound', async () =
 })
 
 test('a payload with a rejection is adopted synchronously when the router starts', async () => {
-  embed({ kind: 'reject', url: '/secret', rejection: 'Locked' })
+  embed({ kind: 'reject', url: '/secret', rejection: 'Locked', values: [] })
 
   const locked = createRejection({ name: 'Locked', status: 423 })
   const onRejection = vi.fn()
@@ -92,7 +92,7 @@ test('a payload with a rejection is adopted synchronously when the router starts
 })
 
 test('a rejection payload is restored even when its url has no matching route', async () => {
-  embed({ kind: 'reject', url: '/gone', rejection: 'Locked' })
+  embed({ kind: 'reject', url: '/gone', rejection: 'Locked', values: [] })
 
   const locked = createRejection({ name: 'Locked', status: 423 })
   const onRejection = vi.fn()
