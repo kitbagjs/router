@@ -31,8 +31,10 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
     ...plugins.map((plugin) => plugin.routes),
   ]
 
+  const builtInRejections: Rejection[] = Object.entries(BUILT_IN_REJECTIONS).map(([type, status]) => createRejection({ type, status }))
+
   const allRejections = [
-    ...Object.entries(BUILT_IN_REJECTIONS).map(([type, status]) => createRejection({ type, status })),
+    ...builtInRejections,
     ...options.rejections ?? [],
     ...plugins.map((plugin) => plugin.rejections),
   ]
@@ -63,6 +65,10 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
         return
       }
 
+      if (pendingRejections.has(route.name) || routerRejections.has(route.name)) {
+        throw new DuplicateNamesError(route.name)
+      }
+
       const existing = pendingRoutes.get(route.name) ?? routerRoutes.get(route.name)
 
       if (existing && existing.id !== route.id) {
@@ -83,6 +89,26 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
       addTargets(getRouteContext(route))
     }
 
+    function addRejection(rejection: Rejection & RejectionInternal): void {
+      const { type } = rejection
+
+      if (pendingRoutes.has(type) || routerRoutes.has(type)) {
+        throw new DuplicateNamesError(type)
+      }
+
+      const existing = pendingRejections.get(type) ?? routerRejections.get(type)
+
+      if (existing?.route.id === rejection.route.id) {
+        return
+      }
+
+      if (existing && !builtInRejections.includes(existing)) {
+        throw new DuplicateNamesError(type)
+      }
+
+      pendingRejections.set(type, rejection)
+    }
+
     function addTargets(targets: readonly RouteContext[]): void {
       for (const target of targets) {
         if (isRoute(target)) {
@@ -90,7 +116,7 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
         }
 
         if (isRejection(target)) {
-          pendingRejections.set(target.type, target)
+          addRejection(target)
         }
       }
     }
@@ -119,7 +145,7 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
     registeredRejections.splice(0, registeredRejections.length, ...routerRejections.values())
   }
 
-  addContext([...allRoutes.flat(), ...allRejections.flat()])
+  addContext([...allRejections.flat(), ...allRoutes.flat()])
 
   function getRouteByName(type: string): Route | undefined {
     return routerRoutes.get(type)
