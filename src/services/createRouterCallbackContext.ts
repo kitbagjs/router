@@ -1,5 +1,5 @@
 import { ContextAbortError } from '@/errors/contextAbortError'
-import { UpdateWithoutRouteError } from '@/errors/updateWithoutRouteError'
+import { createRouteUpdate } from '@/services/createRouteUpdate'
 import { ContextPushError } from '@/errors/contextPushError'
 import { ContextRejectionError } from '@/errors/contextRejectionError'
 import { RouterPush, RouterPushOptions } from '@/types/routerPush'
@@ -52,27 +52,7 @@ export function createRouterCallbackContext({ to }: { to: ResolvedRoute | null }
     throw new ContextPushError([source, params, { ...options, replace: true }])
   }
 
-  const update: RouterCallbackContext['update'] = (nameOrParams: PropertyKey | Partial<ResolvedRoute['params']>, valueOrOptions?: any, maybeOptions?: RouterPushOptions) => {
-    if (!to) {
-      throw new UpdateWithoutRouteError()
-    }
-
-    if (typeof nameOrParams === 'object') {
-      const params = {
-        ...to.params,
-        ...nameOrParams,
-      }
-
-      return push(to.name, params, valueOrOptions)
-    }
-
-    const params = {
-      ...to.params,
-      [nameOrParams]: valueOrOptions,
-    }
-
-    return push(to.name, params, maybeOptions)
-  }
+  const update = createRouteUpdate(() => to, push)
 
   const abort: CallbackContextAbort = () => {
     throw new ContextAbortError()
