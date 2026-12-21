@@ -1,5 +1,6 @@
 import { shallowRef, Ref } from 'vue'
 import { createComputationStore, ComputationStore } from '@/services/createComputationStore'
+import { DataEntry } from '@/services/createDataStore'
 import { createNavigation, Navigation, NavigationOptions } from '@/services/createNavigation'
 import { createVueAppStore, HasVueAppStore } from '@/services/createVueAppStore'
 
@@ -13,6 +14,7 @@ export type RouterNavigation = HasVueAppStore & {
   active: Readonly<Ref<Navigation | null>>,
   run: (options: RunNavigationOptions) => Promise<void>,
   createStore: () => ComputationStore,
+  getEntries: () => DataEntry[],
   stop: () => void,
 }
 
@@ -30,6 +32,10 @@ export function createRouterNavigation(): RouterNavigation {
     })
 
     return store
+  }
+
+  function getEntries(): DataEntry[] {
+    return active.value?.store.getEntries() ?? []
   }
 
   function activate(next: Navigation): void {
@@ -90,6 +96,7 @@ export function createRouterNavigation(): RouterNavigation {
     active,
     run,
     createStore,
+    getEntries,
     stop,
     setVueApp,
   }
