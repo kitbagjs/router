@@ -18,7 +18,7 @@ export type CallbackContextRedirect = {
 
 export type CallbackContextReject = {
   status: 'REJECT',
-  type: string,
+  name: string,
 }
 
 export type CallbackContextAbort = {

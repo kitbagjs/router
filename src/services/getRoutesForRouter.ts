@@ -31,7 +31,7 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
     ...plugins.map((plugin) => plugin.routes),
   ]
 
-  const builtInRejections: Rejection[] = Object.entries(BUILT_IN_REJECTIONS).map(([type, status]) => createRejection({ type, status }))
+  const builtInRejections: Rejection[] = Object.entries(BUILT_IN_REJECTIONS).map(([name, status]) => createRejection({ name, status }))
 
   const allRejections = [
     ...builtInRejections,
@@ -137,8 +137,8 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
       }
     }
 
-    for (const [type, rejection] of pendingRejections) {
-      routerRejections.set(type, rejection)
+    for (const [name, rejection] of pendingRejections) {
+      routerRejections.set(name, rejection)
     }
 
     registeredRoutes.sort(sortByDepthDescending)
@@ -147,14 +147,14 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
 
   addContext([...allRejections.flat(), ...allRoutes.flat()])
 
-  function getRouteByName(type: string): Route | undefined {
-    return routerRoutes.get(type)
+  function getRouteByName(name: string): Route | undefined {
+    return routerRoutes.get(name)
   }
 
-  function getRejectionByType(type: BuiltInRejectionType): (Rejection & RejectionInternal)
-  function getRejectionByType(type: string): (Rejection & RejectionInternal) | undefined
-  function getRejectionByType(type: string): (Rejection & RejectionInternal) | undefined {
-    return routerRejections.get(type)
+  function getRejectionByName(name: BuiltInRejectionType): (Rejection & RejectionInternal)
+  function getRejectionByName(name: string): (Rejection & RejectionInternal) | undefined
+  function getRejectionByName(name: string): (Rejection & RejectionInternal) | undefined {
+    return routerRejections.get(name)
   }
 
   function stop(): void {
@@ -174,7 +174,7 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
     addContext,
     stop,
     getRouteByName,
-    getRejectionByType,
+    getRejectionByName,
   }
 }
 

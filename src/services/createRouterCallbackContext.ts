@@ -33,8 +33,8 @@ export function createRouterCallbackContext<
 >({ to }: { to: ResolvedRoute | null }): RouterCallbackContext<TRoutes, TRejections>
 
 export function createRouterCallbackContext({ to }: { to: ResolvedRoute | null }): RouterCallbackContext {
-  const reject: RouterCallbackContext['reject'] = (type) => {
-    throw new ContextRejectionError(type)
+  const reject: RouterCallbackContext['reject'] = (name) => {
+    throw new ContextRejectionError(name)
   }
 
   const push: RouterCallbackContext['push'] = (...parameters: any[]) => {

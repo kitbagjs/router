@@ -43,7 +43,7 @@ test('pending and settled errors become props error results', async () => {
 
 test.each([
   { status: 'PUSH', to: ['/next'] },
-  { status: 'REJECT', type: 'NotFound' },
+  { status: 'REJECT', name: 'NotFound' },
 ] satisfies CallbackContextResponse[])('a $status response becomes an abandoned props result', (response) => {
   const route = createResolvedRoute(createRoute({ path: '/' }).addView(component, { props: () => ({}) }))
   const store = createRouterNavigation().createStore()

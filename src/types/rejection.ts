@@ -11,8 +11,6 @@ export const BUILT_IN_REJECTIONS = {
 
 export type BuiltInRejectionType = keyof typeof BUILT_IN_REJECTIONS
 
-export const NOT_FOUND_REJECTION_TYPE = 'NotFound' satisfies BuiltInRejectionType
-
 export type RouterRejection<T extends Rejection = Rejection> = Ref<T | null>
 export type RouterRejections<TRouter extends Router> = TRouter['reject'] extends RouterReject<infer TRejections extends Rejection[]> ? TRejections[number] : never
 
