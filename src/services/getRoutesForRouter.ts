@@ -90,23 +90,23 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
     }
 
     function addRejection(rejection: Rejection & RejectionInternal): void {
-      const { type } = rejection
+      const { name } = rejection
 
-      if (pendingRoutes.has(type) || routerRoutes.has(type)) {
-        throw new DuplicateNamesError(type)
+      if (pendingRoutes.has(name) || routerRoutes.has(name)) {
+        throw new DuplicateNamesError(name)
       }
 
-      const existing = pendingRejections.get(type) ?? routerRejections.get(type)
+      const existing = pendingRejections.get(name) ?? routerRejections.get(name)
 
       if (existing?.route.id === rejection.route.id) {
         return
       }
 
       if (existing && !builtInRejections.includes(existing)) {
-        throw new DuplicateNamesError(type)
+        throw new DuplicateNamesError(name)
       }
 
-      pendingRejections.set(type, rejection)
+      pendingRejections.set(name, rejection)
     }
 
     function addTargets(targets: readonly RouteContext[]): void {
