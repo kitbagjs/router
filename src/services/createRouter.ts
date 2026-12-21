@@ -19,7 +19,6 @@ import { warnMissingPayload } from '@/utilities/warnMissingPayload'
 import { decodePayloadValues, encodePayloadValues, getHydratingPayload, payloadToScript, RouterPayload } from '@/services/payload'
 import { setStateValues } from '@/services/state'
 import { Routes } from '@/types/route'
-import { NOT_FOUND_REJECTION_TYPE } from '@/types/rejection'
 import { Router, RouterOptions, ServerRenderResponse, RedirectStatus } from '@/types/router'
 import { IS_ROUTER_SYMBOL, RouterInternal } from '@/types/routerInternal'
 import { RouterPushInternal, RouterPushOptionsInternal, RouterReplaceInternal, RouterReplaceOptionsInternal } from '@/types/routerNavigationInternal'
@@ -157,12 +156,12 @@ export function createRouter<
   const {
     routes,
     getRouteByName,
-    getRejectionByType,
+    getRejectionByName,
     addHookContext,
     addContext,
     stop: stopRouteContext,
   } = getRoutesForRouter(routesOrArrayOfRoutes, plugins, options)
-  const notFoundRejection = getRejectionByType('NotFound')
+  const notFoundRejection = getRejectionByName('NotFound')
   const navigation = createRouterNavigation()
   const notFoundRoute = createResolvedRoute(notFoundRejection.route)
 
@@ -223,7 +222,7 @@ export function createRouter<
         } else {
           history.update(url, options)
         }
-        reject(response.type, { to, from })
+        reject(response.name, { to, from })
         progress.abort()
         controller.abort()
 
@@ -265,7 +264,7 @@ export function createRouter<
 
       case 'REJECT':
         controller.abort()
-        reject(response.type, { to, from })
+        reject(response.name, { to, from })
         break
 
       case 'SUCCESS':
@@ -325,7 +324,7 @@ export function createRouter<
 
     function commitNavigation(work: Promise<unknown>[], controller: AbortController): void {
       if (!to) {
-        reject(NOT_FOUND_REJECTION_TYPE, { to, from })
+        reject('NotFound', { to, from })
         progress.abort()
         return
       }
@@ -418,7 +417,7 @@ export function createRouter<
           break
 
         case 'REJECT':
-          reject(response.type, { to, from })
+          reject(response.name, { to, from })
           break
 
         case 'ERROR':
@@ -431,7 +430,7 @@ export function createRouter<
             }
 
             if (error instanceof ContextRejectionError) {
-              reject(error.response.type, { to, from })
+              reject(error.response.name, { to, from })
               return
             }
 
@@ -537,8 +536,8 @@ export function createRouter<
     return push(source, options)
   }
 
-  const reject: RouterRejectInternal<TOptions['rejections'] | TPlugin['rejections']> = (type: string, { to = null, from = null }: RejectContext = {}) => {
-    const rejection = getRejectionByType(type)
+  const reject: RouterRejectInternal<TOptions['rejections'] | TPlugin['rejections']> = (name: string, { to = null, from = null }: RejectContext = {}) => {
+    const rejection = getRejectionByName(name)
 
     if (!rejection) {
       return
@@ -615,7 +614,7 @@ export function createRouter<
     const to = find(initialUrl, { state: initialState ?? undefined }) ?? null
 
     if (!to) {
-      reject(NOT_FOUND_REJECTION_TYPE, { to, from: null })
+      reject('NotFound', { to, from: null })
 
       return
     }

@@ -320,7 +320,7 @@ test('rejection hooks are called correctly', async () => {
     status: 404,
   })
 
-  rejection.onRejection((type, { to, from }) => onRejection(type, { to, from }))
+  rejection.onRejection((name, { to, from }) => onRejection(name, { to, from }))
 
   const router = createRouter(routes, { initialUrl: '/', rejections: [rejection] })
 

@@ -18,9 +18,9 @@ test('stores whatever status was given', () => {
 })
 
 test('the built in NotFound rejection declares 404', () => {
-  const { getRejectionByType } = getRoutesForRouter([createRoute({ name: 'route', path: '/' }).addView(component)])
+  const { getRejectionByName } = getRoutesForRouter([createRoute({ name: 'route', path: '/' }).addView(component)])
 
-  expect(getRejectionByType('NotFound').status).toBe(404)
+  expect(getRejectionByName('NotFound').status).toBe(404)
 })
 
 test.each([{ name: 'Denied' }, { type: 'Denied' }])('rejects and renders definitions created with %j', async (options) => {

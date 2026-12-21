@@ -21,7 +21,7 @@ test('hook context can add a rejection but cannot replace it', () => {
 
   expect(() => registry.addHookContext(hook)).toThrow(DuplicateNamesError)
   expect(rejections).toContain(denied)
-  expect(registry.getRejectionByType('Denied')).toBe(denied)
+  expect(registry.getRejectionByName('Denied')).toBe(denied)
 })
 
 test('route context can override a built-in rejection once', () => {
@@ -29,7 +29,7 @@ test('route context can override a built-in rejection once', () => {
   const route = createRoute({ name: 'home', path: '/', context: [notFound] })
   const registry = getRoutesForRouter([route])
 
-  expect(registry.getRejectionByType('NotFound')).toBe(notFound)
+  expect(registry.getRejectionByName('NotFound')).toBe(notFound)
   expect(() => registry.addContext([createRejection({ name: 'NotFound' })])).toThrow(DuplicateNamesError)
 })
 
@@ -39,7 +39,7 @@ test('reusing a rejection across options, plugins and context preserves the firs
   const route = createRoute({ name: 'home', path: '/', context: [denied] })
   const registry = getRoutesForRouter([route], [plugin], { rejections: [denied] })
 
-  expect(registry.getRejectionByType('Denied')).toBe(denied)
+  expect(registry.getRejectionByName('Denied')).toBe(denied)
 })
 
 test('distinct overrides of a built-in in options and plugins throw', () => {
