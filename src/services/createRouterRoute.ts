@@ -3,11 +3,11 @@ import { getRouteLoaders } from '@/services/getRouteLoaders'
 import { parseUrl, stringifyUrl, updateUrl } from '@/services/urlParser'
 import { ResolvedRoute } from '@/types/resolved'
 import { IS_ROUTER_ROUTE_SYMBOL, RouterRoute, RouterRouteInternal } from '@/types/routerRoute'
-import { RouterPush, RouterPushOptions } from '@/types/routerPush'
+import { RouterPush } from '@/types/routerPush'
 import { QuerySource } from '@/types/querySource'
 import { Router } from '@/types/router'
 import { LegacyValues } from '@/utilities/toLegacyValues'
-import { isPropertyKey } from '@/utilities/guards'
+import { createRouteUpdate } from '@/services/createRouteUpdate'
 
 export function isRouterRoute(routerKey: InjectionKey<Router>, value: unknown): value is RouterRoute & RouterRouteInternal {
   return typeof value === 'object' && value !== null && IS_ROUTER_ROUTE_SYMBOL in value && routerKey in value
@@ -42,20 +42,7 @@ export function createRouterRoute({ routerKey, route: initialRoute, push, getRou
     push(updatedHref)
   }
 
-  function update(individualParamNameOrAllParams: PropertyKey | Partial<ResolvedRoute['params']>, valueOrOptions?: any, maybeOptions?: RouterPushOptions): Promise<void> {
-    if (isPropertyKey(individualParamNameOrAllParams)) {
-      return update({ [individualParamNameOrAllParams]: valueOrOptions }, maybeOptions)
-    }
-
-    const paramUpdates = individualParamNameOrAllParams
-    const options = valueOrOptions
-    const params = {
-      ...route.value.params,
-      ...paramUpdates,
-    }
-
-    return push(route.value.name, params, options)
-  }
+  const update = createRouteUpdate(getResolvedRoute, push)
 
   const querySet: URLSearchParams['set'] = (...parameters) => {
     const query = new URLSearchParams(route.value.query)
