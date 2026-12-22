@@ -26,6 +26,7 @@ server should respond with while the rejection is in effect, read by [router.ren
 when [server rendering](/advanced-concepts/server-side-rendering). It is optional: a rejection without
 its own responds with the router's [`defaultStatus`](/api/types/RouterOptions#defaultstatus), `200` by default.
 The deprecated `rejectStatus` option still works when `defaultStatus` is not set.
+You can read `router.route.status` without checking `kind`. Normal routes use `defaultStatus`. The deprecated `rejectStatus` option only affects rejections.
 
 <aside class="version-note" role="note">
 
