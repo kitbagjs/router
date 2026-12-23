@@ -1,18 +1,19 @@
 import { InitialRouteMissingError } from '@/errors/initialRouteMissingError'
 import { RouterHistoryMode } from '@/services/createRouterHistory'
+import { asUrlString, UrlString } from '@/types/urlString'
 import { isBrowser } from '@/utilities/isBrowser'
 
-export function getInitialUrl(initialUrl?: string, mode?: RouterHistoryMode): string {
+export function getInitialUrl(initialUrl?: string, mode?: RouterHistoryMode): UrlString {
   if (initialUrl) {
-    return initialUrl
+    return asUrlString(initialUrl)
   }
 
   if (isBrowser()) {
     if (mode === 'hash') {
-      return getHashUrl(window.location)
+      return asUrlString(getHashUrl(window.location))
     }
 
-    return window.location.toString()
+    return asUrlString(window.location.toString())
   }
 
   throw new InitialRouteMissingError()
