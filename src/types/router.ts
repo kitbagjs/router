@@ -95,6 +95,11 @@ export type RouterOptions = TransformerOptions & {
    *
    * @default 200
    */
+  defaultStatus?: number,
+
+  /**
+   * @deprecated Use `defaultStatus` instead.
+   */
   rejectStatus?: number,
 
   /**

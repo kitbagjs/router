@@ -14,7 +14,7 @@ import { getNavigationProgressKey } from '@/compositions/useNavigation'
 import { createRouterHistory, RouterHistoryTraversal } from '@/services/createRouterHistory'
 import { createServerRedirect } from '@/services/createServerRedirect'
 import { createRouterHooks, getRouterHooksKey } from '@/services/createRouterHooks'
-import { getInitialUrl } from '@/services/getInitialUrl'
+import { getRouterOptions } from '@/utilities/getRouterOptions'
 import { warnMissingPayload } from '@/utilities/warnMissingPayload'
 import { decodePayloadValues, encodePayloadValues, getHydratingPayload, payloadToScript, RouterPayload } from '@/services/payload'
 import { setStateValues } from '@/services/state'
@@ -142,15 +142,24 @@ export function createRouter<
   const TOptions extends RouterOptions = {},
   const TPlugin extends RouterPlugin = EmptyRouterPlugin
 >(routesOrArrayOfRoutes: TRoutes | TRoutes[], options?: TOptions, plugins: TPlugin[] = []): Router<TRoutes, TOptions, TPlugin> {
-  const isGlobalRouter = options?.isGlobalRouter ?? true
+  const {
+    initialUrl,
+    historyMode,
+    ssr: isSSR,
+    hydrate: isHydrating,
+    base,
+    rejections,
+    prefetch,
+    transformer,
+    navigation: routerNavigation,
+    viewTransition: routerViewTransition,
+    removeTrailingSlashes,
+    redirectStatus,
+    defaultStatus,
+    isGlobalRouter,
+  } = getRouterOptions(options)
+
   const routerKey = isGlobalRouter ? routerInjectionKey : Symbol()
-  const shouldRemoveTrailingSlashes = options?.removeTrailingSlashes ?? true
-  const redirectStatus = options?.redirectStatus ?? 302
-  const rejectStatus = options?.rejectStatus ?? 200
-  const isSSR = options?.ssr ?? false
-  const isHydrating = !isSSR && (options?.hydrate ?? false)
-  const routerNavigation = options?.navigation
-  const routerViewTransition = options?.viewTransition
   const activity = createActivityTracker()
   const navigationProgress = createNavigationProgress()
   const {
@@ -160,7 +169,7 @@ export function createRouter<
     addHookContext,
     addContext,
     stop: stopRouteContext,
-  } = getRoutesForRouter(routesOrArrayOfRoutes, plugins, options)
+  } = getRoutesForRouter(routesOrArrayOfRoutes, plugins, { base, rejections })
   const notFoundRejection = getRejectionByName('NotFound')
   const navigation = createRouterNavigation()
   const notFoundRoute = createResolvedRoute(notFoundRejection.route)
@@ -172,9 +181,8 @@ export function createRouter<
   const viewTransitions = createViewTransitions()
   const componentsStore = createComponentsStore(routerKey)
   const visibilityObserver = createVisibilityObserver()
-  const initialUrl = getInitialUrl(options?.initialUrl, options?.historyMode)
   const history = createRouterHistory({
-    mode: options?.historyMode,
+    mode: historyMode,
     initialUrl,
     listener: ({ location, traversal }) => {
       const url = createPath(location)
@@ -186,9 +194,8 @@ export function createRouter<
   function find(url: string, resolveOptions: RouterResolveOptions = {}): ResolvedRoute | undefined {
     const urlIsRelative = !isExternal(url)
     const filteredRoutes = routes.filter((route) => route.isRelative === urlIsRelative)
-    const parseOptions = { removeTrailingSlashes: shouldRemoveTrailingSlashes }
 
-    return getMatchForUrl(filteredRoutes, url, { ...resolveOptions, ...parseOptions })
+    return getMatchForUrl(filteredRoutes, url, { ...resolveOptions, removeTrailingSlashes })
   }
 
   /**
@@ -277,7 +284,7 @@ export function createRouter<
   }
 
   const set = activity.wrap(async (url: string, options: RouterUpdateOptions = {}): Promise<void> => {
-    if (pathHasTrailingSlash(url) && shouldRemoveTrailingSlashes) {
+    if (pathHasTrailingSlash(url) && removeTrailingSlashes) {
       const cleanedUrl = removeTrailingSlashesFromPath(url)
 
       if (isUrlString(cleanedUrl)) {
@@ -626,7 +633,7 @@ export function createRouter<
         return
 
       case 'success': {
-        const values = decodePayloadValues(to, payload.values, options?.transformer)
+        const values = decodePayloadValues(to, payload.values, transformer)
 
         const store = navigation.createStore()
 
@@ -706,7 +713,7 @@ export function createRouter<
 
       return {
         kind: 'reject',
-        status: rejection.status ?? rejectStatus,
+        status: rejection.status ?? defaultStatus,
         rejection: rejection.name,
         title,
         payload: payloadToScript({ kind: 'reject', url: initialUrl, rejection: rejection.name }),
@@ -715,7 +722,7 @@ export function createRouter<
 
     const title = await getTitle()
     const resolved = routerRoute.getResolvedRoute()
-    const { values, failures } = encodePayloadValues(resolved, navigation.active.value?.store.getEntries() ?? [], options?.transformer)
+    const { values, failures } = encodePayloadValues(resolved, navigation.active.value?.store.getEntries() ?? [], transformer)
 
     return {
       kind: 'success',
@@ -796,7 +803,7 @@ export function createRouter<
     onAfterRouteLeave: hooks.onAfterRouteLeave,
     onError: hooks.onError,
     onRejection: hooks.onRejection,
-    prefetch: options?.prefetch,
+    prefetch,
     start,
     started,
     render,

@@ -17,6 +17,20 @@ base?: string;
 Base path to be prepended to any URL. Can be used for Vue applications that run in nested folder for domain.
 For example having `base` of `/foo` would assume all routes should start with `your.domain.com/foo`.
 
+### defaultStatus?
+
+```ts
+defaultStatus?: number;
+```
+
+The status `render` responds with for a rejection that does not declare its own.
+
+#### Default
+
+```ts
+200
+```
+
 ### historyMode?
 
 ```ts
@@ -111,13 +125,9 @@ Components assigned to each type of rejection your router supports.
 rejectStatus?: number;
 ```
 
-The status `render` responds with for a rejection that does not declare its own.
+#### Deprecated
 
-#### Default
-
-```ts
-200
-```
+Use `defaultStatus` instead.
 
 ### removeTrailingSlashes?
 

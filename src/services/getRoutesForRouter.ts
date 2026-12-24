@@ -5,14 +5,18 @@ import { DuplicateNamesError } from '@/errors/duplicateNamesError'
 import { UnreachableRouteError } from '@/errors/unreachableRouteError'
 import { isNamedRoute } from '@/utilities/isNamedRoute'
 import { insertBaseRoute } from '@/services/insertBaseRoute'
-import { BUILT_IN_REJECTIONS, BuiltInRejectionType, isRejection, Rejection, RejectionInternal } from '@/types/rejection'
-import { RouterOptions } from '@/types/router'
+import { BUILT_IN_REJECTIONS, BuiltInRejectionType, isRejection, Rejection, RejectionInternal, Rejections } from '@/types/rejection'
 import { createRejection } from '@/services/createRejection'
 import { isUrl } from '@/types/url'
 import { AnyHook, isHook } from '@/types/hook'
 import { ComponentHook, getHooks } from '@/types/hooks'
 import { Hooks } from '@/models/hooks'
 import { RouteContext } from '@/types/routeContext'
+
+type GetRoutesForRouterOptions = {
+  base?: string,
+  rejections?: Rejections,
+}
 
 /**
  * Takes in routes and plugins and returns a list of routes with the base route inserted if provided.
@@ -22,7 +26,7 @@ import { RouteContext } from '@/types/routeContext'
  * @throws {UnreachableRouteError} If a named route's path does not start with `/`.
  */
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlugin[] = [], options: RouterOptions = {}) {
+export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlugin[] = [], options: GetRoutesForRouterOptions = {}) {
   const routerRoutes = new Map<string, Route & RouteInternal>()
   const routerRejections = new Map<string, Rejection & RejectionInternal>()
 

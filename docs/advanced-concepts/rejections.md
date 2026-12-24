@@ -22,7 +22,8 @@ export const router = createRouter(routes, {
 The `status` is the [http status](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status) a
 server should respond with while the rejection is in effect, read by [router.render](/core-concepts/router#render)
 when [server rendering](/advanced-concepts/server-side-rendering). It is optional: a rejection without
-its own responds with the router's [`rejectStatus`](/api/types/RouterOptions#rejectstatus), `200` by default.
+its own responds with the router's [`defaultStatus`](/api/types/RouterOptions#defaultstatus), `200` by default.
+The deprecated `rejectStatus` option still works when `defaultStatus` is not set.
 
 <aside class="version-note" role="note">
 

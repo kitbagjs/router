@@ -46,7 +46,7 @@ export type RejectionOptions<TName extends string = string> = RejectionNameOptio
   /**
    * The http status a server should respond with while this rejection is in effect. 404 for something
    * missing, 401 or 403 for something gated, 503 for something temporary. Defaults to the router's
-   * `rejectStatus`.
+   * `defaultStatus`.
    */
   status?: number,
 }

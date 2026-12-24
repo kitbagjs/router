@@ -2,7 +2,7 @@ import { NavigationBehavior } from '@/types/navigation'
 import { ResolvedRoute } from '@/types/resolved'
 
 type NavigationOptions = {
-  routerNavigation?: NavigationBehavior,
+  routerNavigation: NavigationBehavior,
   routeNavigation?: NavigationBehavior,
   navigation?: NavigationBehavior,
 }
@@ -18,7 +18,7 @@ export function getRouteNavigationOption(to: ResolvedRoute | null): NavigationBe
 }
 
 export function getNavigationOption(options: NavigationOptions): NavigationOption {
-  const navigation = options.navigation ?? options.routeNavigation ?? options.routerNavigation ?? 'progressive'
+  const navigation = options.navigation ?? options.routeNavigation ?? options.routerNavigation
 
   return {
     navigation,
