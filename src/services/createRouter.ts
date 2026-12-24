@@ -146,7 +146,8 @@ export function createRouter<
   const routerKey = isGlobalRouter ? routerInjectionKey : Symbol()
   const shouldRemoveTrailingSlashes = options?.removeTrailingSlashes ?? true
   const redirectStatus = options?.redirectStatus ?? 302
-  const rejectStatus = options?.rejectStatus ?? 200
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- Support the legacy option.
+  const defaultStatus = options?.defaultStatus ?? options?.rejectStatus ?? 200
   const isSSR = options?.ssr ?? false
   const isHydrating = !isSSR && (options?.hydrate ?? false)
   const routerNavigation = options?.navigation
@@ -706,7 +707,7 @@ export function createRouter<
 
       return {
         kind: 'reject',
-        status: rejection.status ?? rejectStatus,
+        status: rejection.status ?? defaultStatus,
         rejection: rejection.name,
         title,
         payload: payloadToScript({ kind: 'reject', url: initialUrl, rejection: rejection.name }),

@@ -1892,10 +1892,14 @@ describe('router.render response', () => {
     expect(result).toMatchObject({ status: 200, rejection: 'Locked' })
   })
 
-  test('given rejectStatus, uses it for a rejection without a status of its own', async () => {
+  test.each([
+    { defaultStatus: 403 },
+    { rejectStatus: 403 },
+    { defaultStatus: 403, rejectStatus: 401 },
+  ])('uses %j for a rejection without a status of its own', async (options) => {
     const rejection = createRejection({ name: 'Locked' })
     const route = createRoute({ name: 'route', path: '/' }).addView(component)
-    const router = createRouter([route], { ssr: true, initialUrl: '/', rejections: [rejection], rejectStatus: 403 })
+    const router = createRouter([route], { ssr: true, initialUrl: '/', rejections: [rejection], ...options })
 
     router.onBeforeRouteEnter((_to, { reject }) => {
       reject('Locked')
@@ -1908,10 +1912,10 @@ describe('router.render response', () => {
     expect(result).toMatchObject({ status: 403, rejection: 'Locked' })
   })
 
-  test('a rejection status wins over rejectStatus', async () => {
+  test('a rejection status wins over defaultStatus', async () => {
     const rejection = createRejection({ name: 'Locked', status: 423 })
     const route = createRoute({ name: 'route', path: '/' }).addView(component)
-    const router = createRouter([route], { ssr: true, initialUrl: '/', rejections: [rejection], rejectStatus: 403 })
+    const router = createRouter([route], { ssr: true, initialUrl: '/', rejections: [rejection], defaultStatus: 403 })
 
     router.onBeforeRouteEnter((_to, { reject }) => {
       reject('Locked')
