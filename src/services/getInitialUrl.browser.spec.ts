@@ -1,11 +1,10 @@
 import { expect, test, vi } from 'vitest'
 import { getInitialUrl } from '@/services/getInitialUrl'
-import { random } from '@/utilities/testHelpers'
 
 const origin = 'https://example.com'
 
-test('given value for initial route, returns value', () => {
-  const initialRoute = random.number().toString()
+test('a given absolute URL keeps its origin', () => {
+  const initialRoute = `${origin}/dashboard`
 
   const response = getInitialUrl(initialRoute)
 
