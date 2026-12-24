@@ -142,12 +142,13 @@ export function createRouter<
   const TOptions extends RouterOptions = {},
   const TPlugin extends RouterPlugin = EmptyRouterPlugin
 >(routesOrArrayOfRoutes: TRoutes | TRoutes[], options?: TOptions, plugins: TPlugin[] = []): Router<TRoutes, TOptions, TPlugin> {
-  const routerOptions = getRouterOptions(options)
   const {
     initialUrl,
     historyMode,
     ssr: isSSR,
     hydrate: isHydrating,
+    base,
+    rejections,
     prefetch,
     transformer,
     navigation: routerNavigation,
@@ -156,7 +157,7 @@ export function createRouter<
     redirectStatus,
     defaultStatus,
     isGlobalRouter,
-  } = routerOptions
+  } = getRouterOptions(options)
 
   const routerKey = isGlobalRouter ? routerInjectionKey : Symbol()
   const activity = createActivityTracker()
@@ -168,7 +169,7 @@ export function createRouter<
     addHookContext,
     addContext,
     stop: stopRouteContext,
-  } = getRoutesForRouter(routesOrArrayOfRoutes, plugins, routerOptions)
+  } = getRoutesForRouter(routesOrArrayOfRoutes, plugins, { base, rejections })
   const notFoundRejection = getRejectionByName('NotFound')
   const navigation = createRouterNavigation()
   const notFoundRoute = createResolvedRoute(notFoundRejection.route)
