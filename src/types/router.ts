@@ -91,14 +91,14 @@ export type RouterOptions = TransformerOptions & {
   redirectStatus?: RedirectStatus,
 
   /**
-   * The status `render` responds with for a rejection that does not declare its own.
+   * The status `render` uses for successful routes and rejections without their own status.
    *
    * @default 200
    */
   defaultStatus?: number,
 
   /**
-   * @deprecated Use `defaultStatus` instead.
+   * @deprecated Only applies to rejections when `defaultStatus` is not set.
    */
   rejectStatus?: number,
 

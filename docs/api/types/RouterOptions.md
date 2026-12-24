@@ -23,7 +23,7 @@ For example having `base` of `/foo` would assume all routes should start with `y
 defaultStatus?: number;
 ```
 
-The status `render` responds with for a rejection that does not declare its own.
+The status `render` uses for successful routes and rejections without their own status.
 
 #### Default
 
@@ -127,7 +127,7 @@ rejectStatus?: number;
 
 #### Deprecated
 
-Use `defaultStatus` instead.
+Only applies to rejections when `defaultStatus` is not set.
 
 ### removeTrailingSlashes?
 
