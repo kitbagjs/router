@@ -11,6 +11,7 @@ export function createRejection<const TOptions extends RejectionOptions>(options
 export function createRejection(options: RejectionOptions): Route {
   const name = getRejectionName(options)
   const { route, hooks } = createRouteDefinition({ ...options, name })
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- Support the legacy component option.
   const view = getRejectionView(name, options.component)
 
   const rejection: Rejection & RouteInternal = {
