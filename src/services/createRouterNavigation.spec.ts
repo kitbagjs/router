@@ -1,15 +1,14 @@
 import { flushPromises } from '@vue/test-utils'
 import { assert, expect, test, vi } from 'vitest'
 import { createRouterNavigation } from '@/services/createRouterNavigation'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { createRoute } from '@/services/createRoute'
 import { getComputations } from '@/services/getComputations'
 import { NavigationOptions } from '@/services/createNavigation'
 import { NavigationAbandonedError } from '@/errors/navigationAbandonedError'
-import { resolveOptions } from '@/utilities/testHelpers'
 
 function createPlan(load: () => unknown): NavigationOptions {
-  const route = createResolvedRoute(createRoute({ path: '/' }).addLoader(load), {}, resolveOptions)
+  const route = createResolvedRoute(createRoute({ path: '/' }).addLoader(load))
 
   return {
     route,
@@ -20,7 +19,7 @@ function createPlan(load: () => unknown): NavigationOptions {
 
 test('adopting prefetched work retains its values and computation signal', async () => {
   const run = vi.fn((_route, { signal }) => signal)
-  const route = createResolvedRoute(createRoute({ path: '/' }).addLoader(run), {}, resolveOptions)
+  const route = createResolvedRoute(createRoute({ path: '/' }).addLoader(run))
   const computations = getComputations(route)
   const navigation = createRouterNavigation()
   const prefetch = navigation.createStore()

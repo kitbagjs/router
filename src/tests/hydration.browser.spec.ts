@@ -1,4 +1,4 @@
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { getDataKey } from '@/services/getDataKey'
 import { expect, onTestFinished, test, vi } from 'vitest'
 import { createRouter } from '@/services/createRouter'
@@ -10,10 +10,9 @@ import { z } from 'zod'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { useLoader } from '@/main'
-import { resolveOptions } from '@/utilities/testHelpers'
 
 function getServerKey(): string {
-  const route = createResolvedRoute(createRoute({ name: 'home', path: '/' }), {}, resolveOptions)
+  const route = createResolvedRoute(createRoute({ name: 'home', path: '/' }))
 
   return getDataKey({ kind: 'loader', depth: 0, name: 'default', route })
 }
@@ -196,7 +195,7 @@ test('hydration uses the initial history state when matching stored values', asy
   onTestFinished(() => window.history.replaceState(previousState, ''))
   window.history.replaceState({ usr: { page: '2' } }, '')
 
-  const serverRoute = createResolvedRoute(createRoute({ name: 'home', path: '/', state: { page: Number } }), {}, { ...resolveOptions, state: { page: 2 } })
+  const serverRoute = createResolvedRoute(createRoute({ name: 'home', path: '/', state: { page: Number } }), {}, { state: { page: 2 } })
   const key = getDataKey({ kind: 'loader', depth: 0, name: 'default', route: serverRoute })
 
   embed({

@@ -1,19 +1,19 @@
 import { describe, expect, test, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { createRoute } from '@/services/createRoute'
-import { getMatchForUrl } from '@/services/getMatchesForUrl'
+import { getMatchForUrl } from '@/tests/routeResolution'
 import { createRouter } from '@/services/createRouter'
 import { withParams } from '@/services/withParams'
 import { DuplicateParamsError } from '@/errors/duplicateParamsError'
 import { isRoute } from '@/types/route'
-import { component, resolveOptions } from '@/utilities/testHelpers'
+import { component } from '@/utilities/testHelpers'
 
 describe('matching', () => {
   test('an alias url resolves to the route', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]' }).addView(component)
       .addAlias({ path: '/member/[id]' })
 
-    const match = getMatchForUrl([user], '/member/42', resolveOptions)
+    const match = getMatchForUrl([user], '/member/42')
 
     expect(match?.name).toBe('user')
     expect(match?.params).toEqual({ id: '42' })
@@ -23,7 +23,7 @@ describe('matching', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]' }).addView(component)
       .addAlias({ path: '/member/[id]' })
 
-    const match = getMatchForUrl([user], '/member/42', resolveOptions)
+    const match = getMatchForUrl([user], '/member/42')
 
     expect(match?.href).toBe('/member/42')
     expect(match?.canonical).toBe('/user/42')
@@ -33,7 +33,7 @@ describe('matching', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]' }).addView(component)
       .addAlias({ path: '/member/[id]' })
 
-    const match = getMatchForUrl([user], '/user/42', resolveOptions)
+    const match = getMatchForUrl([user], '/user/42')
 
     expect(match?.href).toBe('/user/42')
     expect(match?.canonical).toBe('/user/42')
@@ -44,15 +44,15 @@ describe('matching', () => {
       .addAlias({ path: '/member/[id]' })
       .addAlias({ path: '/people/[id]' })
 
-    expect(getMatchForUrl([user], '/member/42', resolveOptions)?.name).toBe('user')
-    expect(getMatchForUrl([user], '/people/42', resolveOptions)?.name).toBe('user')
+    expect(getMatchForUrl([user], '/member/42')?.name).toBe('user')
+    expect(getMatchForUrl([user], '/people/42')?.name).toBe('user')
   })
 
   test('an alias without a transform passes its params straight through', () => {
     const user = createRoute({ name: 'user', path: withParams('/user/[id]', { id: Number }) }).addView(component)
       .addAlias({ path: withParams('/member/[id]', { id: Number }) })
 
-    const match = getMatchForUrl([user], '/member/42', resolveOptions)
+    const match = getMatchForUrl([user], '/member/42')
 
     expect(match?.params).toEqual({ id: 42 })
   })
@@ -61,7 +61,7 @@ describe('matching', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]' }).addView(component)
       .addAlias({ path: '/profile/[username]' }, ({ params }) => ({ id: params.username.toUpperCase() }))
 
-    const match = getMatchForUrl([user], '/profile/kitbag', resolveOptions)
+    const match = getMatchForUrl([user], '/profile/kitbag')
 
     expect(match?.params).toEqual({ id: 'KITBAG' })
     expect(match?.canonical).toBe('/user/KITBAG')
@@ -72,7 +72,7 @@ describe('matching', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]' }).addView(component)
       .addAlias({ path: '/member/[slug]' }, transform)
 
-    getMatchForUrl([user], '/member/kitbag?tab=posts', resolveOptions)
+    getMatchForUrl([user], '/member/kitbag?tab=posts')
 
     expect(transform).toHaveBeenCalledWith({ url: '/member/kitbag?tab=posts', params: { slug: 'kitbag' } })
   })
@@ -81,7 +81,7 @@ describe('matching', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]' }).addView(component)
       .addAlias({ path: '/me' }, () => ({ id: 'current' }))
 
-    const match = getMatchForUrl([user], '/me', resolveOptions)
+    const match = getMatchForUrl([user], '/me')
 
     expect(match?.params).toEqual({ id: 'current' })
     expect(match?.href).toBe('/me')
@@ -92,7 +92,7 @@ describe('matching', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]' }).addView(component)
       .addAlias({ path: withParams('/u/[id]', { id: Number }) }, ({ params }) => ({ id: `user-${params.id + 1}` }))
 
-    const match = getMatchForUrl([user], '/u/41', resolveOptions)
+    const match = getMatchForUrl([user], '/u/41')
 
     expect(match?.params).toEqual({ id: 'user-42' })
   })
@@ -101,7 +101,7 @@ describe('matching', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]' }).addView(component)
       .addAlias({ path: withParams('/u/[id]', { id: Number }) }, ({ params }) => ({ id: String(params.id) }))
 
-    const match = getMatchForUrl([user], '/u/kitbag', resolveOptions)
+    const match = getMatchForUrl([user], '/u/kitbag')
 
     expect(match).toBeUndefined()
   })
@@ -110,7 +110,7 @@ describe('matching', () => {
     const user = createRoute({ name: 'user', path: withParams('/user/[id]', { id: Number }) }).addView(component)
       .addAlias({ path: '/profile/[username]' }, ({ params }) => ({ id: Number(params.username) }))
 
-    const match = getMatchForUrl([user], '/profile/kitbag', resolveOptions)
+    const match = getMatchForUrl([user], '/profile/kitbag')
 
     expect(match).toBeUndefined()
   })
@@ -119,7 +119,7 @@ describe('matching', () => {
     const user = createRoute({ name: 'user', path: withParams('/user/[id]', { id: Number }) }).addView(component)
       .addAlias({ path: '/profile/[username]' }, ({ params }) => ({ id: params.username.length }))
 
-    const match = getMatchForUrl([user], '/profile/kitbag', resolveOptions)
+    const match = getMatchForUrl([user], '/profile/kitbag')
 
     expect(match?.params).toEqual({ id: 6 })
     expect(match?.canonical).toBe('/user/6')
@@ -129,7 +129,7 @@ describe('matching', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]', query: 'tab=[tab]' }).addView(component)
       .addAlias({ path: '/member/[id]' }, ({ params }) => ({ id: params.id, tab: 'posts' }))
 
-    const match = getMatchForUrl([user], '/member/42', resolveOptions)
+    const match = getMatchForUrl([user], '/member/42')
 
     expect(match?.params).toEqual({ id: '42', tab: 'posts' })
     expect(match?.canonical).toBe('/user/42?tab=posts')
@@ -139,7 +139,7 @@ describe('matching', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]', query: 'tab=[?tab]' }).addView(component)
       .addAlias({ path: '/member/[id]', query: 'tab=[?tab]' })
 
-    const match = getMatchForUrl([user], '/member/42?tab=posts&extra=1', resolveOptions)
+    const match = getMatchForUrl([user], '/member/42?tab=posts&extra=1')
 
     expect(match?.query.toString()).toBe('tab=posts&extra=1')
     expect(match?.href).toBe('/member/42?tab=posts&extra=1')
@@ -150,7 +150,7 @@ describe('matching', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]' }).addView(component)
       .addAlias({ path: '/member/[id]' })
 
-    const match = getMatchForUrl([user], '/member/42#bio', resolveOptions)
+    const match = getMatchForUrl([user], '/member/42#bio')
 
     expect(match?.hash).toBe('#bio')
     expect(match?.href).toBe('/member/42#bio')
@@ -160,7 +160,7 @@ describe('matching', () => {
     const route = createRoute({ path: '/route' }).addView(component)
       .addAlias({ path: '/alias' })
 
-    expect(getMatchForUrl([route], '/alias', resolveOptions)).toBeUndefined()
+    expect(getMatchForUrl([route], '/alias')).toBeUndefined()
   })
 })
 
@@ -169,7 +169,7 @@ describe('parts', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]', query: 'tab=[?tab]', hash: 'bio' }).addView(component)
       .addAlias({ path: '/member/[id]' })
 
-    const match = getMatchForUrl([user], '/member/42', resolveOptions)
+    const match = getMatchForUrl([user], '/member/42')
 
     expect(match?.params).toEqual({ id: '42', tab: undefined })
     expect(match?.href).toBe('/member/42')
@@ -180,7 +180,7 @@ describe('parts', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]', query: 'tab=[tab]' }).addView(component)
       .addAlias({ path: '/member/[id]', query: 'view=[view]' }, ({ params }) => ({ id: params.id, tab: params.view }))
 
-    const match = getMatchForUrl([user], '/member/42?view=posts', resolveOptions)
+    const match = getMatchForUrl([user], '/member/42?view=posts')
 
     expect(match?.params).toEqual({ id: '42', tab: 'posts' })
     expect(match?.href).toBe('/member/42?view=posts')
@@ -191,7 +191,7 @@ describe('parts', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]' }).addView(component)
       .addAlias({ path: '/member/[id]', query: 'legacy=[legacy]' }, ({ params }) => ({ id: params.legacy }))
 
-    const match = getMatchForUrl([user], '/member/1?legacy=42&extra=1', resolveOptions)
+    const match = getMatchForUrl([user], '/member/1?legacy=42&extra=1')
 
     expect(match?.params).toEqual({ id: '42' })
     expect(match?.query.toString()).toBe('legacy=42&extra=1')
@@ -202,7 +202,7 @@ describe('parts', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]' }).addView(component)
       .addAlias({ path: '/member', query: 'id=[id]' })
 
-    const match = getMatchForUrl([user], '/member?id=42', resolveOptions)
+    const match = getMatchForUrl([user], '/member?id=42')
 
     expect(match?.params).toEqual({ id: '42' })
     expect(match?.href).toBe('/member?id=42')
@@ -213,7 +213,7 @@ describe('parts', () => {
     const user = createRoute({ name: 'user', path: '/user', query: 'id=[id]' }).addView(component)
       .addAlias({ path: '/member/[id]' })
 
-    const match = getMatchForUrl([user], '/member/42', resolveOptions)
+    const match = getMatchForUrl([user], '/member/42')
 
     expect(match?.params).toEqual({ id: '42' })
     expect(match?.canonical).toBe('/user?id=42')
@@ -223,15 +223,15 @@ describe('parts', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]' }).addView(component)
       .addAlias({ path: '/member/[id]', hash: 'about' })
 
-    expect(getMatchForUrl([user], '/member/42#about', resolveOptions)?.href).toBe('/member/42#about')
-    expect(getMatchForUrl([user], '/member/42', resolveOptions)).toBeUndefined()
+    expect(getMatchForUrl([user], '/member/42#about')?.href).toBe('/member/42#about')
+    expect(getMatchForUrl([user], '/member/42')).toBeUndefined()
   })
 
   test('an alias hash does not overwrite the canonical hash', () => {
     const user = createRoute({ name: 'user', path: '/user', hash: 'profile' }).addView(component)
       .addAlias({ path: '/member', hash: 'about' })
 
-    const match = getMatchForUrl([user], '/member#about', resolveOptions)
+    const match = getMatchForUrl([user], '/member#about')
 
     expect(match?.href).toBe('/member#about')
     expect(match?.hash).toBe('#about')
@@ -243,7 +243,7 @@ describe('parts', () => {
     const user = createRoute({ name: 'user', path: '/user', hash: 'profile/[id]' }).addView(component)
       .addAlias({ path: '/member/[id]', hash: 'about' })
 
-    const match = getMatchForUrl([user], '/member/42#about', resolveOptions)
+    const match = getMatchForUrl([user], '/member/42#about')
 
     expect(match?.params).toEqual({ id: '42' })
     expect(match?.href).toBe('/member/42#about')
@@ -254,7 +254,7 @@ describe('parts', () => {
     const user = createRoute({ name: 'user', path: '/user', query: 'tab=[tab]&sort=[?sort]' })
       .addAlias({ path: '/member' }, () => ({ tab: 'posts' }))
 
-    const match = getMatchForUrl([user], '/member?tab=comments&sort=asc&debug=true', resolveOptions)
+    const match = getMatchForUrl([user], '/member?tab=comments&sort=asc&debug=true')
 
     expect(match?.href).toBe('/member?tab=comments&sort=asc&debug=true')
     expect(match?.canonical).toBe('/user?tab=posts&debug=true')
@@ -263,7 +263,7 @@ describe('parts', () => {
   test('a declared alias hash carries into canonical when the route has none', () => {
     const user = createRoute({ name: 'user', path: '/user' }).addAlias({ path: '/member', hash: 'about' })
 
-    const match = getMatchForUrl([user], '/member#about', resolveOptions)
+    const match = getMatchForUrl([user], '/member#about')
 
     expect(match?.href).toBe('/member#about')
     expect(match?.canonical).toBe('/user#about')
@@ -272,7 +272,7 @@ describe('parts', () => {
   test('undeclared query and hash carry over from an alias', () => {
     const user = createRoute({ name: 'user', path: '/user' }).addAlias({ path: '/member' })
 
-    const match = getMatchForUrl([user], '/member?tag=a&tag=b#bio', resolveOptions)
+    const match = getMatchForUrl([user], '/member?tag=a&tag=b#bio')
 
     expect(match?.href).toBe('/member?tag=a&tag=b#bio')
     expect(match?.canonical).toBe('/user?tag=a&tag=b#bio')
@@ -281,7 +281,7 @@ describe('parts', () => {
   test('a normal match keeps canonical equal to href with extras', () => {
     const user = createRoute({ name: 'user', path: '/user', query: 'tab=[tab]' })
 
-    const match = getMatchForUrl([user], '/user?tab=posts&tag=a&tag=b#bio', resolveOptions)
+    const match = getMatchForUrl([user], '/user?tab=posts&tag=a&tag=b#bio')
 
     expect(match?.href).toBe('/user?tab=posts&tag=a&tag=b#bio')
     expect(match?.canonical).toBe(match?.href)
@@ -292,7 +292,7 @@ describe('parts', () => {
     const profile = createRoute({ parent: user, name: 'profile', path: '/profile' }).addView(component)
       .addAlias({})
 
-    const match = getMatchForUrl([profile, user], '/user/42', resolveOptions)
+    const match = getMatchForUrl([profile, user], '/user/42')
 
     expect(match?.name).toBe('profile')
     expect(match?.canonical).toBe('/user/42/profile')
@@ -303,7 +303,7 @@ describe('parts', () => {
     const post = createRoute({ parent: user, name: 'post', path: '/posts/[postId]', query: 'tab=[tab]' }).addView(component)
       .addAlias({ path: '/p/[postId]', query: 'view=[view]' }, ({ params }) => ({ postId: params.postId, tab: params.view }))
 
-    const match = getMatchForUrl([post, user], '/member/1/p/2?view=comments', resolveOptions)
+    const match = getMatchForUrl([post, user], '/member/1/p/2?view=comments')
 
     expect(match?.params).toEqual({ id: '1', postId: '2', tab: 'comments' })
     expect(match?.canonical).toBe('/user/1/posts/2?tab=comments&view=comments')
@@ -316,7 +316,7 @@ describe('precedence', () => {
       .addAlias({ path: '/second/[id]' })
     const second = createRoute({ name: 'second', path: '/second/[id]' }).addView(component)
 
-    const match = getMatchForUrl([first, second], '/second/42', resolveOptions)
+    const match = getMatchForUrl([first, second], '/second/42')
 
     expect(match?.name).toBe('second')
   })
@@ -327,7 +327,7 @@ describe('precedence', () => {
       .addAlias({ path: '/other' })
     const other = createRoute({ name: 'other', path: '/other' }).addView(component)
 
-    const match = getMatchForUrl([child, parent, other], '/other', resolveOptions)
+    const match = getMatchForUrl([child, parent, other], '/other')
 
     expect(match?.name).toBe('other')
   })
@@ -338,7 +338,7 @@ describe('precedence', () => {
     const second = createRoute({ name: 'second', path: '/second' }).addView(component)
       .addAlias({ path: '/shared' })
 
-    const match = getMatchForUrl([first, second], '/shared', resolveOptions)
+    const match = getMatchForUrl([first, second], '/shared')
 
     expect(match?.name).toBe('first')
   })
@@ -349,7 +349,7 @@ describe('nesting', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]' }).addAlias({ path: '/member/[id]' })
     const posts = createRoute({ parent: user, name: 'posts', path: '/posts' }).addView(component)
 
-    const match = getMatchForUrl([posts, user], '/member/42/posts', resolveOptions)
+    const match = getMatchForUrl([posts, user], '/member/42/posts')
 
     expect(match?.name).toBe('posts')
     expect(match?.params).toEqual({ id: '42' })
@@ -360,7 +360,7 @@ describe('nesting', () => {
     const user = createRoute({ name: 'user', path: '/user/[id]' }).addAlias({ path: '/me' }, () => ({ id: 'current' }))
     const post = createRoute({ parent: user, name: 'post', path: '/posts/[postId]' }).addView(component)
 
-    const match = getMatchForUrl([post, user], '/me/posts/7', resolveOptions)
+    const match = getMatchForUrl([post, user], '/me/posts/7')
 
     expect(match?.params).toEqual({ id: 'current', postId: '7' })
     expect(match?.canonical).toBe('/user/current/posts/7')
@@ -371,7 +371,7 @@ describe('nesting', () => {
     const post = createRoute({ parent: user, name: 'post', path: '/posts/[postId]' }).addView(component)
       .addAlias({ path: '/p/[slug]' }, ({ params }) => ({ postId: params.slug.toUpperCase() }))
 
-    const match = getMatchForUrl([post, user], '/user/42/p/kitbag', resolveOptions)
+    const match = getMatchForUrl([post, user], '/user/42/p/kitbag')
 
     expect(match?.params).toEqual({ id: '42', postId: 'KITBAG' })
     expect(match?.canonical).toBe('/user/42/posts/KITBAG')
@@ -382,7 +382,7 @@ describe('nesting', () => {
     const post = createRoute({ parent: user, name: 'post', path: '/posts/[postId]' }).addView(component)
       .addAlias({ path: '/p/[postId]' })
 
-    const match = getMatchForUrl([post, user], '/u/42/p/7', resolveOptions)
+    const match = getMatchForUrl([post, user], '/u/42/p/7')
 
     expect(match?.name).toBe('post')
     expect(match?.params).toEqual({ id: '42', postId: '7' })
@@ -396,10 +396,10 @@ describe('nesting', () => {
       .addAlias({ path: '/p/[postId]' })
     const routes = [post, user]
 
-    expect(getMatchForUrl(routes, '/user/1/posts/2', resolveOptions)?.canonical).toBe('/user/1/posts/2')
-    expect(getMatchForUrl(routes, '/user/1/p/2', resolveOptions)?.canonical).toBe('/user/1/posts/2')
-    expect(getMatchForUrl(routes, '/member/1/posts/2', resolveOptions)?.canonical).toBe('/user/1/posts/2')
-    expect(getMatchForUrl(routes, '/member/1/p/2', resolveOptions)?.canonical).toBe('/user/1/posts/2')
+    expect(getMatchForUrl(routes, '/user/1/posts/2')?.canonical).toBe('/user/1/posts/2')
+    expect(getMatchForUrl(routes, '/user/1/p/2')?.canonical).toBe('/user/1/posts/2')
+    expect(getMatchForUrl(routes, '/member/1/posts/2')?.canonical).toBe('/user/1/posts/2')
+    expect(getMatchForUrl(routes, '/member/1/p/2')?.canonical).toBe('/user/1/posts/2')
   })
 
   test('aliases compose through more than one level', () => {
@@ -407,7 +407,7 @@ describe('nesting', () => {
     const posts = createRoute({ parent: user, name: 'posts', path: '/posts' }).addAlias({ path: '/p' })
     const post = createRoute({ parent: posts, name: 'post', path: '/[postId]' }).addView(component)
 
-    const match = getMatchForUrl([post, posts, user], '/member/1/p/2', resolveOptions)
+    const match = getMatchForUrl([post, posts, user], '/member/1/p/2')
 
     expect(match?.name).toBe('post')
     expect(match?.canonical).toBe('/user/1/posts/2')
@@ -434,8 +434,8 @@ describe('nesting', () => {
 
     const routes = [settings, user]
 
-    expect(getMatchForUrl(routes, '/preferences', resolveOptions)?.name).toBe('settings')
-    expect(getMatchForUrl(routes, '/member/1/preferences', resolveOptions)).toBeUndefined()
+    expect(getMatchForUrl(routes, '/preferences')?.name).toBe('settings')
+    expect(getMatchForUrl(routes, '/member/1/preferences')).toBeUndefined()
   })
 
   test('an alias param that collides with a parent param throws DuplicateParamsError', () => {

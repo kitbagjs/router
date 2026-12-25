@@ -3,10 +3,10 @@ import { expect, test, vi } from 'vitest'
 import { isView } from '@/types/view'
 import { createView } from '@/services/createView'
 import { createRoute } from '@/services/createRoute'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { createRouterNavigation } from '@/services/createRouterNavigation'
 import { createRouter } from '@/services/createRouter'
-import { component, resolveOptions } from '@/utilities/testHelpers'
+import { component } from '@/utilities/testHelpers'
 import { getComputations } from '@/services/getComputations'
 
 test('one view computes props and loader data independently for multiple routes', async () => {
@@ -20,7 +20,7 @@ test('one view computes props and loader data independently for multiple routes'
     .addView(view, { name: 'sidebar' })
 
   for (const [route, name] of [[first, 'default'], [second, 'sidebar']] as const) {
-    const resolved = createResolvedRoute(route, { id: '1' }, resolveOptions)
+    const resolved = createResolvedRoute(route, { id: '1' })
     const navigation = createRouterNavigation().createStore()
     const values = navigation.compute(resolved, getComputations(resolved))
     await Promise.all(values)

@@ -3,12 +3,11 @@ import { describe, expect, test, vi } from 'vitest'
 import { ContextPushError } from '@/errors/contextPushError'
 import { ContextRejectionError } from '@/errors/contextRejectionError'
 import { createComputationStore } from '@/services/createComputationStore'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { createRoute } from '@/services/createRoute'
 import { getDataKey } from '@/services/getDataKey'
 import { Computation, DataKind } from '@/types/computation'
 import { ResolvedRoute } from '@/types/resolved'
-import { resolveOptions } from '@/utilities/testHelpers'
 
 function createComputation(route: ResolvedRoute, run: Computation['run'], kind: DataKind = 'loader', name = 'default'): Computation {
   return {
@@ -25,7 +24,7 @@ function createComputation(route: ResolvedRoute, run: Computation['run'], kind: 
 }
 
 function createFixture(run: Computation['run'], kind: DataKind = 'loader'): { route: ResolvedRoute, computation: Computation } {
-  const route = createResolvedRoute(createRoute({ path: '/' }), {}, resolveOptions)
+  const route = createResolvedRoute(createRoute({ path: '/' }))
   const computation = createComputation(route, run, kind)
 
   return { route, computation }

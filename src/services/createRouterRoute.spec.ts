@@ -3,14 +3,14 @@ import { expect, test, vi } from 'vitest'
 import { computed, toRefs } from 'vue'
 import { createRouterRoute, isRouterRoute } from '@/services/createRouterRoute'
 import { createRoute } from './createRoute'
-import { createResolvedRoute } from './createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { createRouter } from './createRouter'
-import { component, resolveOptions } from '@/utilities/testHelpers'
+import { component } from '@/utilities/testHelpers'
 import { isResolvedRoute } from '@/types/resolved'
 
 test('router route does not retain the initial resolved route internals', () => {
-  const initial = createResolvedRoute(createRoute({ name: 'initial' }), {}, resolveOptions)
-  const next = createResolvedRoute(createRoute({ name: 'next' }), {}, resolveOptions)
+  const initial = createResolvedRoute(createRoute({ name: 'initial' }))
+  const next = createResolvedRoute(createRoute({ name: 'next' }))
   const routerKey = Symbol()
   const routerRoute = createRouterRoute({ routerKey, route: initial, push: vi.fn(), getRouteData: () => ({}) })
 
@@ -26,8 +26,8 @@ test('router route does not retain the initial resolved route internals', () => 
 })
 
 test('updateRoute updates the derived fields and the current resolved route', () => {
-  const initial = createResolvedRoute(createRoute({ name: 'initial', path: '/initial/[id]' }), { id: '1' }, { ...resolveOptions, query: { page: '1' } })
-  const next = createResolvedRoute(createRoute({ name: 'next', path: '/next/[id]' }), { id: '2' }, { ...resolveOptions, query: { page: '2' }, hash: 'details' })
+  const initial = createResolvedRoute(createRoute({ name: 'initial', path: '/initial/[id]' }), { id: '1' }, { query: { page: '1' } })
+  const next = createResolvedRoute(createRoute({ name: 'next', path: '/next/[id]' }), { id: '2' }, { query: { page: '2' }, hash: 'details' })
   const routerRoute = createRouterRoute({ routerKey: Symbol(), route: initial, push: vi.fn(), getRouteData: () => ({}) })
 
   expect(routerRoute.name).toBe('initial')
@@ -53,7 +53,7 @@ test('updateRoute updates the derived fields and the current resolved route', ()
 
 test('isRouterRoute returns correct response', () => {
   const route = createRoute({ name: 'isRouterRoute' })
-  const resolved = createResolvedRoute(route, {}, resolveOptions)
+  const resolved = createResolvedRoute(route, {})
   const push = vi.fn()
   const routerKey = Symbol()
 
@@ -70,7 +70,7 @@ test('isRouterRoute returns correct response', () => {
 
 test('sending state, includes state in push options', () => {
   const route = createRoute({ name: 'state' })
-  const resolved = createResolvedRoute(route, {}, resolveOptions)
+  const resolved = createResolvedRoute(route, {})
   const push = vi.fn()
   const routerKey = Symbol()
 

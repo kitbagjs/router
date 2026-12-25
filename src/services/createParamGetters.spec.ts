@@ -4,12 +4,11 @@ import { createRoute } from '@/services/createRoute'
 import { createRouter } from '@/services/createRouter'
 import { withParams } from '@/services/withParams'
 import { withDefault } from '@/services/withDefault'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { literal } from '@/services/literal'
 import { arrayOf } from '@/services/arrayOf'
 import { tupleOf } from '@/services/tupleOf'
 import { unionOf } from '@/services/unionOf'
-import { resolveOptions } from '@/utilities/testHelpers'
 
 test('param factory results can be looked up directly', () => {
   const status = literal('active')
@@ -22,7 +21,7 @@ test('param factory results can be looked up directly', () => {
     path: '/search',
     query: withParams('status=[status]&ids=[ids]&pair=[pair]&owner=[owner]&limit=[?limit]', { status, ids, pair, owner, limit }),
   })
-  const resolved = createResolvedRoute(route, route.parse('/search?status=active&ids=1,2&pair=3,name&owner=4'), resolveOptions)
+  const resolved = createResolvedRoute(route, route.parse('/search?status=active&ids=1,2&pair=3,name&owner=4'))
 
   expect(resolved.getParam(status)).toBe('active')
   expect(resolved.getParam(ids)).toEqual([1, 2])
@@ -40,7 +39,7 @@ test('lookup matches definition identity across URL parts and skips absent value
     query: withParams('owner=[?owner]', { owner: withDefault(userId, 3) }),
     hash: withParams('[last]', { last: userId }),
   })
-  const resolved = createResolvedRoute(route, { second: 0, last: 4 }, resolveOptions)
+  const resolved = createResolvedRoute(route, { second: 0, last: 4 })
 
   expect(resolved.getParam(userId)).toBe(0)
   expect(resolved.getAllParams(userId)).toEqual([0, 3, 4])

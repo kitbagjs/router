@@ -1,11 +1,10 @@
 import { createRoute } from './createRoute'
-import { createResolvedRoute } from './createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { getComputations } from './getComputations'
 import { createRouterNavigation } from './createRouterNavigation'
 import { expect, test, vi } from 'vitest'
 import { decodePayloadValues, encodePayloadValues, isRouterPayload } from '@/services/payload'
 import { getDataKey } from '@/services/getDataKey'
-import { resolveOptions } from '@/utilities/testHelpers'
 
 test('a payload is one of the two kinds the server renders', () => {
   expect(isRouterPayload({ kind: 'reject', url: '/', rejection: 'NotFound' })).toBe(true)
@@ -20,7 +19,7 @@ test('encoding and decoding preserve the same key across server and client', asy
     .addLoader(() => new Promise(() => {}), { name: 'pending' })
     .addLoader(() => {
       throw new Error('failed')
-    }, { name: 'failed' }), {}, resolveOptions)
+    }, { name: 'failed' }))
   const store = createRouterNavigation().createStore()
   store.compute(server, getComputations(server))
   const { values, failures } = encodePayloadValues(server, store.getEntries())
@@ -29,7 +28,7 @@ test('encoding and decoding preserve the same key across server and client', asy
   expect(values).toEqual([{ key: serverComputation.key, encoded: '"loaded"' }])
   expect(failures).toEqual([])
 
-  const client = createResolvedRoute(createRoute({ path: '/' }).addLoader(() => 'client'), {}, resolveOptions)
+  const client = createResolvedRoute(createRoute({ path: '/' }).addLoader(() => 'client'))
   const [computation] = getComputations(client)
   const decoded = decodePayloadValues(client, values)
 
@@ -49,8 +48,8 @@ test('decodes matching server values with client transformers and full client ke
         parse,
       },
     })
-  const server = createResolvedRoute(route, {}, resolveOptions)
-  const client = createResolvedRoute(route, {}, { ...resolveOptions, hash: 'details', state: { page: 2 } })
+  const server = createResolvedRoute(route)
+  const client = createResolvedRoute(route, {}, { hash: 'details', state: { page: 2 } })
   const [serverParent, serverChild] = getComputations(server)
   const [clientParent, clientChild] = getComputations(client)
   const unrelatedKey = getDataKey({ route: server, depth: 1, kind: 'loader', name: 'other' })
