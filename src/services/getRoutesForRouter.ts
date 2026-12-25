@@ -18,19 +18,6 @@ type GetRoutesForRouterOptions = {
   rejections?: Rejections,
 }
 
-type RouterRouteRegistry = {
-  routes: (Route & RouteInternal)[],
-  rejections: (Rejection & RouteInternal)[],
-  addHookContext: (hook: ComponentHook | AnyHook) => void,
-  addContext: (context: readonly RouteContext[]) => void,
-  stop: () => void,
-  getRouteByName: (name: string) => Route | undefined,
-  getRejectionByName: {
-    (name: BuiltInRejectionType): Rejection & RouteInternal,
-    (name: string): (Rejection & RouteInternal) | undefined,
-  },
-}
-
 /**
  * Takes in routes and plugins and returns a list of routes with the base route inserted if provided.
  * Also checks for duplicate names and unreachable paths in the routes.
@@ -38,7 +25,8 @@ type RouterRouteRegistry = {
  * @throws {DuplicateNamesError} If there are duplicate names in the routes.
  * @throws {UnreachableRouteError} If a named route's path does not start with `/`.
  */
-export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlugin[] = [], options: GetRoutesForRouterOptions = {}): RouterRouteRegistry {
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlugin[] = [], options: GetRoutesForRouterOptions = {}) {
   const routerRoutes = new Map<string, Route & RouteInternal>()
   const routerRejections = new Map<string, Rejection & RouteInternal>()
 
