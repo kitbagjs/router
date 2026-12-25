@@ -32,7 +32,7 @@ import { RouteNotFoundError } from '@/errors/routeNotFoundError'
 import { createResolvedRoute } from '@/services/createResolvedRoute'
 import { createResolvedRejection } from '@/services/createResolvedRejection'
 import { isResolvedRejection, ResolvedRoute } from '@/types/resolved'
-import { RejectContext, RouterRejectInternal } from '@/types/routerReject'
+import { RejectContext, RouterReject } from '@/types/routerReject'
 import { EmptyRouterPlugin, RouterPlugin } from '@/types/routerPlugin'
 import { getRoutesForRouter } from './getRoutesForRouter'
 import { getGlobalHooksForRouter } from './getGlobalHooksForRouter'
@@ -70,8 +70,6 @@ type HistoryOptions = {
   replace?: boolean,
   state?: any,
 }
-
-type RejectNavigation = (name: string, context: RejectContext, url: string, options: HistoryOptions) => Promise<void>
 
 type RouterUpdateOptions = HistoryOptions & {
   navigation?: NavigationBehavior,
@@ -304,14 +302,14 @@ export function createRouter<
     const to = find(url, options) ?? null
 
     if (!to && !isExternal(url)) {
-      return reject('NotFound', { to: null, from: getFromRouteForHooks() }, url, options)
+      return reject('NotFound', { to: null, from: getCurrentRoute() }, url, options)
     }
 
     return navigate(to, url, options)
   })
 
   const navigate = activity.wrap(async (to: ResolvedRoute | null, url: string, options: RouterUpdateOptions = {}): Promise<void> => {
-    const from = getFromRouteForHooks()
+    const from = getCurrentRoute()
     const external = isExternal(url)
 
     const progress = navigationProgress.begin({
@@ -554,23 +552,26 @@ export function createRouter<
     return push(source, options)
   }
 
-  const reject: RouterRejectInternal<TOptions['rejections'] | TPlugin['rejections']> & RejectNavigation = async (
+  const routerReject: RouterReject<TOptions['rejections'] | TPlugin['rejections']> = (name) => {
+    return reject(name, { to: getCurrentRoute(), from: null })
+  }
+
+  async function reject(
     name: string,
-    context?: RejectContext,
+    context: RejectContext,
     url: string = createPath(history.location),
     { replace, state, traversal }: HistoryOptions = { replace: true, state: history.location.state },
-  ) => {
+  ): Promise<void> {
     const rejection = getRejectionByName(name)
 
     if (!rejection) {
       return
     }
 
-    const source = context ? context.to : getFromRouteForHooks()
     const href = getUrlPath(url)
-    const route = createResolvedRejection(rejection, { href, state, source, defaultRejectionStatus })
+    const route = createResolvedRejection(rejection, { href, state, source: context.to, defaultRejectionStatus })
 
-    hooks.runRejectionHooks(rejection, context ?? { to: null, from: null })
+    hooks.runRejectionHooks(rejection, context)
 
     return navigate(route, href, { replace, state, traversal })
   }
@@ -789,8 +790,12 @@ export function createRouter<
     history.stopListening()
   }
 
-  function getFromRouteForHooks(): ResolvedRoute | null {
-    return started.value ? routerRoute.getResolvedRoute() : null
+  function getCurrentRoute(): ResolvedRoute | null {
+    if (!started.value) {
+      return null
+    }
+
+    return routerRoute.getResolvedRoute()
   }
 
   function install(app: App): void {
@@ -836,7 +841,7 @@ export function createRouter<
     find,
     push,
     replace,
-    reject,
+    reject: routerReject,
     refresh: history.refresh,
     forward: history.forward,
     back: history.back,

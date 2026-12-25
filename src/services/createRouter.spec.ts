@@ -874,7 +874,7 @@ describe('router.onError', () => {
 })
 
 describe('router.onRejection', () => {
-  test('given router itself triggers a rejection, calls the onRejection callback with the correct context', async () => {
+  test('router.reject passes the current route as to and null as from', async () => {
     const onRejection = vi.fn()
 
     const rejection = createRejection({
@@ -896,7 +896,7 @@ describe('router.onRejection', () => {
 
     expect(onRejection).toHaveBeenCalledWith('CustomRejection', {
       remove: expect.any(Function),
-      to: null,
+      to: expect.objectContaining({ kind: 'route', name: 'route' }),
       from: null,
     })
   })
