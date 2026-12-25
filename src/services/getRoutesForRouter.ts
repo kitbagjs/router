@@ -5,7 +5,7 @@ import { DuplicateNamesError } from '@/errors/duplicateNamesError'
 import { UnreachableRouteError } from '@/errors/unreachableRouteError'
 import { isNamedRoute } from '@/utilities/isNamedRoute'
 import { insertBaseRoute } from '@/services/insertBaseRoute'
-import { BUILT_IN_REJECTIONS, BuiltInRejectionType, isRejection, Rejection, RejectionInternal, Rejections } from '@/types/rejection'
+import { BUILT_IN_REJECTIONS, BuiltInRejectionType, isRejection, Rejection, Rejections } from '@/types/rejection'
 import { createRejection } from '@/services/createRejection'
 import { isUrl } from '@/types/url'
 import { AnyHook, isHook } from '@/types/hook'
@@ -28,7 +28,7 @@ type GetRoutesForRouterOptions = {
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlugin[] = [], options: GetRoutesForRouterOptions = {}) {
   const routerRoutes = new Map<string, Route & RouteInternal>()
-  const routerRejections = new Map<string, Rejection & RejectionInternal>()
+  const routerRejections = new Map<string, Rejection & RouteInternal>()
 
   const allRoutes = [
     ...routes,
@@ -44,7 +44,7 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
   ]
 
   const registeredRoutes: (Route & RouteInternal)[] = []
-  const registeredRejections: (Rejection & RejectionInternal)[] = []
+  const registeredRejections: (Rejection & RouteInternal)[] = []
   const stores = new Set<Hooks>()
   let stopped = false
 
@@ -62,9 +62,9 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
     }
 
     const pendingRoutes = new Map<string, Route & RouteInternal>()
-    const pendingRejections = new Map<string, Rejection & RejectionInternal>()
+    const pendingRejections = new Map<string, Rejection & RouteInternal>()
 
-    function addRoute(route: Route): void {
+    function addRoute(route: RouteContext): void {
       if (!isRoute(route) || !isNamedRoute(route)) {
         return
       }
@@ -93,7 +93,7 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
       addTargets(getRouteContext(route))
     }
 
-    function addRejection(rejection: Rejection & RejectionInternal): void {
+    function addRejection(rejection: Rejection & RouteInternal): void {
       const { name } = rejection
 
       if (pendingRoutes.has(name) || routerRoutes.has(name)) {
@@ -102,7 +102,7 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
 
       const existing = pendingRejections.get(name) ?? routerRejections.get(name)
 
-      if (existing?.route.id === rejection.route.id) {
+      if (existing?.id === rejection.id) {
         return
       }
 
@@ -111,17 +111,18 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
       }
 
       pendingRejections.set(name, rejection)
+      addTargets(getRouteContext(rejection))
     }
 
     function addTargets(targets: readonly RouteContext[]): void {
       for (const target of targets) {
-        if (isRoute(target)) {
-          addRoute(target)
-        }
-
         if (isRejection(target)) {
           addRejection(target)
+
+          continue
         }
+
+        addRoute(target)
       }
     }
 
@@ -155,9 +156,9 @@ export function getRoutesForRouter(routes: Routes | Routes[], plugins: RouterPlu
     return routerRoutes.get(name)
   }
 
-  function getRejectionByName(name: BuiltInRejectionType): (Rejection & RejectionInternal)
-  function getRejectionByName(name: string): (Rejection & RejectionInternal) | undefined
-  function getRejectionByName(name: string): (Rejection & RejectionInternal) | undefined {
+  function getRejectionByName(name: BuiltInRejectionType): (Rejection & RouteInternal)
+  function getRejectionByName(name: string): (Rejection & RouteInternal) | undefined
+  function getRejectionByName(name: string): (Rejection & RouteInternal) | undefined {
     return routerRejections.get(name)
   }
 

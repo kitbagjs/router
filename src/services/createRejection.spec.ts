@@ -1,9 +1,21 @@
 import { expect, test, vi } from 'vitest'
+import { reactive } from 'vue'
 import { createRejection } from '@/services/createRejection'
 import { createRouter } from '@/services/createRouter'
 import { createRoute } from '@/services/createRoute'
 import { getRoutesForRouter } from '@/services/getRoutesForRouter'
+import { CreatedRouteOptions } from '@/types/route'
 import { component } from '@/utilities/testHelpers'
+
+test('a reactive rejection keeps its match and view component unproxied', () => {
+  const view = { template: '<div>Locked</div>' }
+  const rejection = createRejection({ name: 'Locked', component: view })
+  const match: CreatedRouteOptions = reactive(rejection).matches[0]
+
+  expect(match).toBe(rejection.matches[0])
+
+  expect(match.views.default.component).toBe(view)
+})
 
 test('given a status, stores it on the rejection', () => {
   const rejection = createRejection({ name: 'Unauthorized', status: 401 })

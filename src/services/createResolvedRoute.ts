@@ -4,12 +4,12 @@ import { createCanonicalUrl } from '@/services/createCanonicalUrl'
 import { getStateValues } from '@/services/state'
 import { ParamValues } from '@/types/params'
 import { RouterResolveOptions } from '@/types/routerResolve'
-import { ResolvedRoute, ResolvedRouteInternal } from '@/types/resolved'
+import { ResolvedRouteInternal, ResolvedUrlRoute } from '@/types/resolved'
 import { Route } from '@/types/route'
 import { RouteAliasMatch } from '@/types/routeAlias'
 import { UrlString } from '@/types/urlString'
 
-type ResolvedUrlRouteInternal = ResolvedRoute & ResolvedRouteInternal
+type ResolvedUrlRouteInternal = ResolvedUrlRoute & ResolvedRouteInternal
 
 type CreateResolvedRouteOptions = RouterResolveOptions & {
   defaultStatus: number,

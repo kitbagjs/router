@@ -6,12 +6,9 @@ import { UrlParamsReading, UrlSchema } from '@/types/url'
 import { GetRouteTitle, GetTitleCallback } from '@/types/routeTitle'
 import { Hooks } from '@/models/hooks'
 import { GetData } from '@/types/routeLoaders'
+import { Rejection } from '@/types/rejection'
 import { GetParam, GetAllParams } from '@/types/paramGetters'
 
-/**
- * The match a route resolved to, which is the last of its matches. Falls back to the wide match type when
- * the matches are not a concrete tuple, so an unregistered router stays assignable.
- */
 export const IS_RESOLVED_ROUTE_SYMBOL = Symbol('IS_RESOLVED_ROUTE_SYMBOL')
 
 /**
@@ -24,6 +21,29 @@ export function isResolvedRoute(value: unknown): value is ResolvedRoute & Resolv
   return typeof value === 'object' && value !== null && IS_RESOLVED_ROUTE_SYMBOL in value
 }
 
+export type ResolvedUrlRoute<TRoute extends Route = Route> = ResolvedRouteFields<TRoute> & Readonly<{
+  kind: 'route',
+}>
+
+export type ResolvedRejection<TRejection extends Route = Rejection, TSource extends Route = Route> = ResolvedRouteFields<TRejection> & Readonly<{
+  kind: 'rejection',
+  source: (TSource extends Route ? ResolvedUrlRoute<TSource> : never) | null,
+}>
+
+type ResolvedRouteByKind<
+  TKind extends Route['kind'],
+  TRoute extends Route,
+  TSource extends Route
+> = TKind extends 'route' ? ResolvedUrlRoute<TRoute>
+  : TKind extends 'rejection' ? ResolvedRejection<TRoute, TSource>
+    : never
+
+export type ResolvedRoute<TRoute extends Route = Route, TSource extends Route = Route> = ResolvedRouteByKind<TRoute['kind'], TRoute, TSource>
+
+export function isResolvedRejection(value: unknown): value is ResolvedRejection & ResolvedRouteInternal {
+  return isResolvedRoute(value) && value.kind === 'rejection'
+}
+
 export type ResolvedRouteInternal = {
   [IS_RESOLVED_ROUTE_SYMBOL]: true,
   schema: UrlSchema,
@@ -31,16 +51,19 @@ export type ResolvedRouteInternal = {
   getRouteTitle: GetRouteTitle,
 }
 
+/**
+ * The match a route resolved to, which is the last of its matches. Falls back to the wide match type when
+ * the matches are not a concrete tuple, so an unregistered router stays assignable.
+ */
 type MatchedRoute<TMatches> = LastInArray<TMatches, CreatedRouteOptions> extends infer TMatched
   ? unknown extends TMatched ? CreatedRouteOptions : TMatched
   : never
 
 /**
- * Represents a route that the router has matched to current browser location.
+ * The common fields of a resolved route or rejection.
  * @template TRoute - Underlying Route that has been resolved.
  */
-export type ResolvedRoute<TRoute extends Route = Route> = Readonly<{
-  kind: 'route',
+type ResolvedRouteFields<TRoute extends Route> = Readonly<{
   /**
    * HTTP response status. Defaults to 200.
    */
