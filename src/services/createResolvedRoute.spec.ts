@@ -6,6 +6,25 @@ import { isRoute } from '@/types/route'
 import { isUrl } from '@/types/url'
 import { component } from '@/utilities/testHelpers'
 
+test('stringifies the route once when resolving its own URL', () => {
+  const route = createRoute({ path: '/user/[id]' })
+  const stringify = vi.spyOn(route, 'stringify')
+
+  createResolvedRoute(route, { id: '42' })
+
+  expect(stringify).toHaveBeenCalledTimes(1)
+})
+
+test('stringifies the route once when resolving an alias', () => {
+  const route = createRoute({ path: '/user/[id]' })
+  const stringify = vi.spyOn(route, 'stringify')
+  const alias = { url: createRoute({ path: '/member' }), params: {} }
+
+  createResolvedRoute(route, { id: '42' }, { alias })
+
+  expect(stringify).toHaveBeenCalledTimes(1)
+})
+
 test('given a route with params returns all params', () => {
   const route = createRoute({
     name: 'route',

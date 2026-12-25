@@ -20,32 +20,17 @@ type CreateResolvedRouteOptions = RouterResolveOptions & {
   alias?: RouteAliasMatch,
 }
 
-type RouteUrls = {
+function getRouteHref(route: Route, params: Record<string, unknown>, alias: RouteAliasMatch | undefined): UrlString {
+  if (alias) {
+    return alias.url.stringify(alias.params)
+  }
+
+  return route.stringify(params)
+}
+
+type ResolvedUrls = {
   canonical: UrlString,
   href: UrlString,
-}
-
-/**
- * The route's own url and the url that matched, from the params each was given. The same url unless the
- * route was matched through an alias.
- */
-function getRouteUrls(route: Route, params: Record<string, unknown>, alias: RouteAliasMatch | undefined): RouteUrls {
-  const canonical = route.stringify(params)
-
-  if (!alias) {
-    return {
-      canonical,
-      href: canonical,
-    }
-  }
-
-  return {
-    canonical,
-    href: alias.url.stringify(alias.params),
-  }
-}
-
-type ResolvedUrls = RouteUrls & {
   query: URLSearchParams,
   hash: string,
 }
@@ -55,12 +40,12 @@ type ResolvedUrls = RouteUrls & {
  * resolved route ends up with.
  */
 function getResolvedUrls(route: Route, params: Record<string, unknown>, options: CreateResolvedRouteOptions): ResolvedUrls {
-  const urls = getRouteUrls(route, params, options.alias)
+  const routeHref = getRouteHref(route, params, options.alias)
   const parts = {
     query: new URLSearchParams(options.query),
     hash: options.hash,
   }
-  const href = updateUrl(urls.href, parts)
+  const href = updateUrl(routeHref, parts)
   const canonical = createCanonicalUrl(href, {
     route,
     params,
