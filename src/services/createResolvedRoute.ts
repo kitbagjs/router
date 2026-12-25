@@ -3,6 +3,7 @@ import { parseUrl, updateUrl } from '@/services/urlParser'
 import { createCanonicalUrl } from '@/services/createCanonicalUrl'
 import { createResolvedRouteQuery } from '@/services/createResolvedRouteQuery'
 import { getStateValues } from '@/services/state'
+import { ParamValues } from '@/types/params'
 import { RouterResolveOptions } from '@/types/routerResolve'
 import { IS_RESOLVED_ROUTE_SYMBOL, ResolvedRoute, ResolvedRouteInternal } from '@/types/resolved'
 import { isRoute, Route } from '@/types/route'
@@ -20,7 +21,7 @@ type CreateResolvedRouteOptions = RouterResolveOptions & {
   alias?: RouteAliasMatch,
 }
 
-function getRouteHref(route: Route, params: Record<string, unknown>, options: CreateResolvedRouteOptions): UrlString {
+function getRouteHref(route: Route, params: ParamValues, options: CreateResolvedRouteOptions): UrlString {
   const { alias, query, hash } = options
 
   if (alias) {
@@ -41,7 +42,7 @@ type ResolvedUrls = {
  * The urls with the query and hash the route did not declare applied to both, plus the query and hash the
  * resolved route ends up with.
  */
-function getResolvedUrls(route: Route, params: Record<string, unknown>, options: CreateResolvedRouteOptions): ResolvedUrls {
+function getResolvedUrls(route: Route, params: ParamValues, options: CreateResolvedRouteOptions): ResolvedUrls {
   const href = getRouteHref(route, params, options)
   const canonical = createCanonicalUrl(href, {
     route,
@@ -53,7 +54,7 @@ function getResolvedUrls(route: Route, params: Record<string, unknown>, options:
   return { canonical, href, query, hash }
 }
 
-export function createResolvedRoute(route: Route, params: Record<string, unknown> = {}, options: CreateResolvedRouteOptions = {}): ResolvedRoute & ResolvedRouteInternal {
+export function createResolvedRoute(route: Route, params: ParamValues = {}, options: CreateResolvedRouteOptions = {}): ResolvedRoute & ResolvedRouteInternal {
   if (!isUrl(route)) {
     throw new Error('createResolvedRoute called with an invalid URL')
   }

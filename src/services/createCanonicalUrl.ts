@@ -1,11 +1,12 @@
 import { parseUrl, stringifyUrl } from '@/services/urlParser'
+import { ParamValues } from '@/types/params'
 import { RouteAliasMatch } from '@/types/routeAlias'
 import { isUrl, Url } from '@/types/url'
 import { UrlString } from '@/types/urlString'
 
 type CreateCanonicalUrlContext = {
   route: Url,
-  params: Record<string, unknown>,
+  params: ParamValues,
   alias?: RouteAliasMatch,
 }
 

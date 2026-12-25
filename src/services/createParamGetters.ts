@@ -1,11 +1,12 @@
 import { Param } from '@/types/param'
 import { ParamGetters } from '@/types/paramGetters'
+import { ParamValues } from '@/types/params'
 import { getUrlSchemaDefinitions, UrlSchema } from '@/types/url'
 import { isSameParam } from '@/services/isSameParam'
 
 export type CreateParamGettersOptions = {
   schema: UrlSchema,
-  params: Record<string, unknown>,
+  params: ParamValues,
 }
 
 /**

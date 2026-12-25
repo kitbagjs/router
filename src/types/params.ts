@@ -6,6 +6,8 @@ export type ParamStart = typeof paramStart
 export const paramEnd = ']'
 export type ParamEnd = typeof paramEnd
 
+export type ParamValues = Record<string, unknown>
+
 /**
  * Determines if a given value is not a constructor for String, Boolean, Date, or Number.
  * @param value - The value to check.

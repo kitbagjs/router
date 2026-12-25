@@ -1,3 +1,4 @@
+import { ParamValues } from '@/types/params'
 import { Url } from '@/types/url'
 
 /**
@@ -5,7 +6,7 @@ import { Url } from '@/types/url'
  *
  * @template TParams - The alias's own params, typed by the alias pattern.
  */
-export type AliasTransformContext<TParams = Record<string, unknown>> = {
+export type AliasTransformContext<TParams = ParamValues> = {
   /**
    * The url that matched the alias.
    */
@@ -25,8 +26,8 @@ export type AliasTransformContext<TParams = Record<string, unknown>> = {
  * @template TRouteParams - The params of the route the alias belongs to.
  */
 export type AliasTransform<
-  TParams = Record<string, unknown>,
-  TRouteParams = Record<string, unknown>
+  TParams = ParamValues,
+  TRouteParams = ParamValues
 > = (context: AliasTransformContext<TParams>) => TRouteParams
 
 /**
@@ -36,7 +37,7 @@ export type AliasTransform<
  */
 export type RouteAlias = {
   url: Url,
-  transform: (url: string, params: Record<string, unknown>) => Record<string, unknown>,
+  transform: (url: string, params: ParamValues) => ParamValues,
 }
 
 /**
@@ -44,5 +45,5 @@ export type RouteAlias = {
  */
 export type RouteAliasMatch = {
   url: RouteAlias['url'],
-  params: Record<string, unknown>,
+  params: ParamValues,
 }
