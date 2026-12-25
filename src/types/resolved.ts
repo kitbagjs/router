@@ -30,9 +30,15 @@ export type ResolvedRejection<TRejection extends Route = Rejection, TSource exte
   source: (TSource extends Route ? ResolvedUrlRoute<TSource> : never) | null,
 }>
 
-export type ResolvedRoute<TRoute extends Route = Route, TSource extends Route = Route> = TRoute['kind'] extends 'route' ? ResolvedUrlRoute<TRoute>
-  : TRoute['kind'] extends 'rejection' ? ResolvedRejection<TRoute, TSource>
-    : ResolvedUrlRoute<TRoute> | ResolvedRejection<TRoute, TSource>
+type ResolvedRouteByKind<
+  TKind extends Route['kind'],
+  TRoute extends Route,
+  TSource extends Route
+> = TKind extends 'route' ? ResolvedUrlRoute<TRoute>
+  : TKind extends 'rejection' ? ResolvedRejection<TRoute, TSource>
+    : never
+
+export type ResolvedRoute<TRoute extends Route = Route, TSource extends Route = Route> = ResolvedRouteByKind<TRoute['kind'], TRoute, TSource>
 
 export function isResolvedRejection(value: unknown): value is ResolvedRejection & ResolvedRouteInternal {
   return isResolvedRoute(value) && value.kind === 'rejection'

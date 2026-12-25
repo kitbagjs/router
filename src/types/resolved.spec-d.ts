@@ -6,6 +6,10 @@ import { ResolvedRoute, WithData } from '@/types/resolved'
 import { withParams } from '@/services/withParams'
 import { createRoute } from '@/services/createRoute'
 
+test('ResolvedRoute includes both kinds by default', () => {
+  expectTypeOf<ResolvedRoute['kind']>().toEqualTypeOf<'route' | 'rejection'>()
+})
+
 test('given a specific Route, params are narrow', () => {
   const testRoute = createRoute({
     name: 'parentA',
