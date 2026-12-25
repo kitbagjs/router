@@ -65,12 +65,15 @@ type RouterNavigationResponseEvent = {
   response: ComputationResponse,
 }
 
-type RouterUpdateOptions = {
-  navigation?: NavigationBehavior,
-  prefetch?: ComputationStore,
+type HistoryOptions = {
   traversal?: RouterHistoryTraversal,
   replace?: boolean,
   state?: any,
+}
+
+type RouterUpdateOptions = HistoryOptions & {
+  navigation?: NavigationBehavior,
+  prefetch?: ComputationStore,
   viewTransition?: ViewTransitionConfig,
   /**
    * A hydrating navigation adopts an outcome the server already rendered, so before hooks are not
@@ -199,6 +202,15 @@ export function createRouter<
     return getMatchForUrl(filteredRoutes, url, { ...resolveOptions, removeTrailingSlashes, defaultStatus })
   }
 
+  function updateHistory(url: string, options: HistoryOptions): void {
+    if (options.traversal) {
+      options.traversal.commit()
+      return
+    }
+
+    history.update(url, options)
+  }
+
   /**
    * Runs the before hooks for a navigation and reacts to their response.
    */
@@ -225,11 +237,7 @@ export function createRouter<
         return
 
       case 'REJECT':
-        if (options.traversal) {
-          options.traversal.commit()
-        } else {
-          history.update(url, options)
-        }
+        updateHistory(url, options)
         reject(response.name, { to, from })
         progress.abort()
         controller.abort()
@@ -237,11 +245,7 @@ export function createRouter<
         return
 
       case 'SUCCESS':
-        if (options.traversal) {
-          options.traversal.commit()
-        } else {
-          history.update(url, options)
-        }
+        updateHistory(url, options)
 
         return
 
@@ -298,6 +302,11 @@ export function createRouter<
     }
 
     const to = find(url, options) ?? null
+
+    return navigate(to, url, options)
+  })
+
+  const navigate = activity.wrap(async (to: ResolvedRoute | null, url: string, options: RouterUpdateOptions = {}): Promise<void> => {
     const from = getFromRouteForHooks()
     const external = isExternal(url)
 
