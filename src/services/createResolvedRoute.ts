@@ -25,10 +25,14 @@ function getRouteHref(route: Route, params: ParamValues, options: CreateResolved
   const { alias, query, hash } = options
 
   if (alias) {
-    return updateUrl(alias.url.stringify(alias.params), { query, hash })
+    const url = alias.url.stringify(alias.params)
+
+    return updateUrl(url, { query, hash })
   }
 
-  return updateUrl(route.stringify(params), { query, hash })
+  const url = route.stringify(params)
+
+  return updateUrl(url, { query, hash })
 }
 
 type ResolvedUrls = {
