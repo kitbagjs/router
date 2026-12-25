@@ -1,6 +1,6 @@
 import { AnyHook } from '@/types/hook'
 import { Hooks } from '@/models/hooks'
-import { isResolvedRoute, RouterResolvedRouteUnion, ResolvedRouteUnion } from '@/types/resolved'
+import { isResolvedRoute, RouterResolvedRouteUnion, ResolvedRouteUnion, ResolvedRejection } from '@/types/resolved'
 import { AnyFunction, MaybePromise } from '@/types/utilities'
 import { isRoute, Route, Routes } from '@/types/route'
 import { RejectContext, RouterReject } from '@/types/routerReject'
