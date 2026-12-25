@@ -100,7 +100,7 @@ function maybeAuthNeeded() {
 }
 ```
 
-Call `router.refresh()` to retry the requested URL after resolving the rejection, for example after signing in. Rejections support the same before/after enter, update, and leave hooks as routes, including navigation controls. Global hooks also run for rejections; check `to.kind === 'rejection'` when a guard should skip them. `onRejection` still fires when a rejection is requested, before its navigation begins.
+Call `router.refresh()` to retry the requested URL after resolving the rejection, for example after signing in. Rejections support the same before/after enter, update, and leave hooks as routes, including navigation controls. Global hooks also run for rejections; check `to.kind === 'rejection'` when a guard should skip them. `onRejection` runs before guards, even if navigation is cancelled. Use [`to.source`](/advanced-concepts/hooks#rejection-context) to identify the originally matched route.
 
 ### Get Rejection
 
