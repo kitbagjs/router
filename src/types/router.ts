@@ -158,6 +158,10 @@ export type RenderReject = {
    * The title of the rejection that rendered, for the document sent to the client.
    */
   title: string | undefined,
+  /**
+   * Rejection computations omitted from the payload because they could not be encoded.
+   */
+  failures: PayloadValueError[],
 }
 
 export type RenderRedirect = {
