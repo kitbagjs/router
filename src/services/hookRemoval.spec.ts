@@ -5,6 +5,7 @@ import { createRouterHooks } from '@/services/createRouterHooks'
 import { createRouteHooks } from '@/services/createRouteHooks'
 import { createHook } from '@/services/createHook'
 import { createRejection } from '@/services/createRejection'
+import { createResolvedRejection } from '@/services/createResolvedRejection'
 import { HookRemove } from '@/types/hooks'
 
 const lifecycles = [
@@ -194,7 +195,10 @@ test('global and rejection hooks can remove themselves independently', () => {
   runner.onRejection(callback)
   rejection.onRejection(callback)
 
-  runner.runRejectionHooks(rejection, { to: null, from: null })
-  runner.runRejectionHooks(rejection, { to: null, from: null })
+  const to = createResolvedRejection(rejection, { href: '/', defaultRejectionStatus: 403 })
+
+  runner.runRejectionHooks({ to, from: null })
+  runner.runRejectionHooks({ to, from: null })
+
   expect(callback).toHaveBeenCalledTimes(2)
 })

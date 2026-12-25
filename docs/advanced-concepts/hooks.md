@@ -61,12 +61,15 @@ If the hook is `onError`, you'll also have access to the following properties in
 
 ### Rejection Context
 
-If the hook is `onRejection`, you'll also have access to the following properties in your context:
+`onRejection` runs before navigation guards, even if a guard later cancels the navigation. It also runs when hydrating a rejection rendered on the server.
 
 | Property | Description |
 | ---- | ---- |
-| to | What was the destination route prior to the rejection being triggered |
-| from | What was the route prior to the rejection being triggered |
+| `to` | The resolved rejection the router is navigating to. |
+| `to.source` | The original route that was rejected, or `null` if no route matched. Rejecting again preserves the original source. |
+| `from` | The current committed route or rejection, or `null` before the first navigation commits. |
+
+For example, if a guard rejects a navigation from `home` to `billing` with `Denied`, then `to.name` is `'Denied'`, `to.source?.name` is `'billing'`, and `from?.name` is `'home'`. If you previously read `to` to identify the attempted route, use `to.source` instead.
 
 <aside class="version-note" role="note">
 

@@ -1,13 +1,12 @@
 import { AnyHook } from '@/types/hook'
 import { toHookCallback } from '@/services/toHookCallback'
-import { BeforeHook, AfterHook, HookEntry, ComponentHook, AddGlobalHooks, AddComponentHook, AfterHookRunner, BeforeHookRunner, AddBeforeEnterHook, AddBeforeUpdateHook, AddBeforeLeaveHook, AddAfterEnterHook, AddAfterUpdateHook, AddAfterLeaveHook, ErrorHookRunner, AddErrorHook, RejectionHookRunner, RejectionHook, AddRejectionHook } from '@/types/hooks'
+import { BeforeHook, AfterHook, HookEntry, ComponentHook, AddGlobalHooks, AddComponentHook, AfterHookRunner, BeforeHookRunner, AddBeforeEnterHook, AddBeforeUpdateHook, AddBeforeLeaveHook, AddAfterEnterHook, AddAfterUpdateHook, AddAfterLeaveHook, ErrorHookRunner, AddErrorHook, RejectionHookRunner, RejectionHook, AddRejectionHook, getHooks } from '@/types/hooks'
 import { getRouteHookCondition } from '@/services/hooks'
 import { ContextPushError } from '@/errors/contextPushError'
 import { ContextRejectionError } from '@/errors/contextRejectionError'
 import { ContextAbortError } from '@/errors/contextAbortError'
 import { getAfterHooksFromRoutes, getBeforeHooksFromRoutes } from '@/services/getRouteHooks'
 import { getGlobalAfterHooks, getGlobalBeforeHooks } from '@/services/getGlobalRouteHooks'
-import { getRejectionHooksFromRejection } from '@/services/getRejectionHooks'
 import { createVueAppStore, HasVueAppStore } from '@/services/createVueAppStore'
 import { createRouterKeyStore } from '@/services/createRouterKeyStore'
 import { Hooks } from '@/models/hooks'
@@ -227,17 +226,15 @@ export function createRouterHooks({ redirectStatus, onHookAdded }: RouterHooksOp
     }
   }
 
-  const runRejectionHooks: RejectionHookRunner = (rejection, { to, from }) => {
-    const rejectionHooks = getRejectionHooksFromRejection(rejection)
-
+  const runRejectionHooks: RejectionHookRunner = ({ to, from }) => {
     const allHooks: HookEntry<RejectionHook>[] = [
-      ...rejectionHooks.onRejection,
+      ...getHooks(to).flatMap((store) => store.onRejection),
       ...globalStore.onRejection,
     ]
 
     for (const { hook, remove } of allHooks) {
       const callback = toHookCallback(hook)
-      callback(rejection.name, { to, from, remove })
+      callback(to.name, { to, from, remove })
     }
   }
 

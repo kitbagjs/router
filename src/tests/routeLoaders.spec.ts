@@ -61,8 +61,12 @@ describe('loader context', () => {
     await flushPromises()
 
     expect(onRejection).toHaveBeenCalledExactlyOnceWith('Denied', {
-      to: expect.objectContaining({ kind: 'route', name: 'route' }),
-      from: null,
+      to: expect.objectContaining({
+        kind: 'rejection',
+        name: 'Denied',
+        source: expect.objectContaining({ name: 'route' }),
+      }),
+      from: expect.objectContaining({ kind: 'route', name: 'route' }),
       remove: expect.any(Function),
     })
   })
