@@ -20,12 +20,14 @@ type CreateResolvedRouteOptions = RouterResolveOptions & {
   alias?: RouteAliasMatch,
 }
 
-function getRouteHref(route: Route, params: Record<string, unknown>, alias: RouteAliasMatch | undefined): UrlString {
+function getRouteHref(route: Route, params: Record<string, unknown>, options: CreateResolvedRouteOptions): UrlString {
+  const { alias, query, hash } = options
+
   if (alias) {
-    return alias.url.stringify(alias.params)
+    return updateUrl(alias.url.stringify(alias.params), { query, hash })
   }
 
-  return route.stringify(params)
+  return updateUrl(route.stringify(params), { query, hash })
 }
 
 type ResolvedUrls = {
@@ -40,12 +42,7 @@ type ResolvedUrls = {
  * resolved route ends up with.
  */
 function getResolvedUrls(route: Route, params: Record<string, unknown>, options: CreateResolvedRouteOptions): ResolvedUrls {
-  const routeHref = getRouteHref(route, params, options.alias)
-  const parts = {
-    query: new URLSearchParams(options.query),
-    hash: options.hash,
-  }
-  const href = updateUrl(routeHref, parts)
+  const href = getRouteHref(route, params, options)
   const canonical = createCanonicalUrl(href, {
     route,
     params,
