@@ -6,9 +6,10 @@ import { createRoute } from '@/services/createRoute'
 import { getComputations } from '@/services/getComputations'
 import { NavigationOptions } from '@/services/createNavigation'
 import { NavigationAbandonedError } from '@/errors/navigationAbandonedError'
+import { resolveOptions } from '@/utilities/testHelpers'
 
 function createPlan(load: () => unknown): NavigationOptions {
-  const route = createResolvedRoute(createRoute({ path: '/' }).addLoader(load))
+  const route = createResolvedRoute(createRoute({ path: '/' }).addLoader(load), {}, resolveOptions)
 
   return {
     route,
@@ -19,7 +20,7 @@ function createPlan(load: () => unknown): NavigationOptions {
 
 test('adopting prefetched work retains its values and computation signal', async () => {
   const run = vi.fn((_route, { signal }) => signal)
-  const route = createResolvedRoute(createRoute({ path: '/' }).addLoader(run))
+  const route = createResolvedRoute(createRoute({ path: '/' }).addLoader(run), {}, resolveOptions)
   const computations = getComputations(route)
   const navigation = createRouterNavigation()
   const prefetch = navigation.createStore()

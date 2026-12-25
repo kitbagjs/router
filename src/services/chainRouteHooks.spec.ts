@@ -4,7 +4,7 @@ import { createExternalRoute } from '@/services/createExternalRoute'
 import { createRouter } from '@/services/createRouter'
 import { createResolvedRoute } from '@/services/createResolvedRoute'
 import { createRouterHooks } from '@/services/createRouterHooks'
-import { component } from '@/utilities/testHelpers'
+import { component, resolveOptions } from '@/utilities/testHelpers'
 
 test.each([
   'onBeforeRouteEnter',
@@ -20,7 +20,7 @@ test.each([
   expect(route[lifecycle](hook)).toBe(route)
 
   const runner = createRouterHooks({ redirectStatus: 302 })
-  const resolved = createResolvedRoute(route)
+  const resolved = createResolvedRoute(route, {}, resolveOptions)
   const run = lifecycle.startsWith('onBefore') ? runner.runBeforeRouteHooks : runner.runAfterRouteHooks
 
   await run({

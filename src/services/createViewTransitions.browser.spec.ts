@@ -5,6 +5,7 @@ import { register } from 'view-transitions-mock'
 import { createViewTransitions, PendingViewTransition } from '@/services/createViewTransitions'
 import { createRoute } from '@/services/createRoute'
 import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { resolveOptions } from '@/utilities/testHelpers'
 
 beforeEach(() => {
   vi.spyOn(console, 'info').mockImplementation(() => {})
@@ -19,8 +20,8 @@ afterEach(async () => {
   await active?.finished
 })
 
-const to = createResolvedRoute(createRoute({ name: 'to', path: '/to' }))
-const from = createResolvedRoute(createRoute({ name: 'from', path: '/from' }))
+const to = createResolvedRoute(createRoute({ name: 'to', path: '/to' }), {}, resolveOptions)
+const from = createResolvedRoute(createRoute({ name: 'from', path: '/from' }), {}, resolveOptions)
 
 function navigation(types: string[] = []): PendingViewTransition {
   return { to, from, types }
@@ -225,7 +226,7 @@ test('a transition finishing does not clear a newer navigation that has since be
   await start(() => {})
 
   const transition = transitionOf(viewTransitions)
-  const newer = createResolvedRoute(createRoute({ name: 'newer', path: '/newer' }))
+  const newer = createResolvedRoute(createRoute({ name: 'newer', path: '/newer' }), {}, resolveOptions)
 
   prepare({ to: newer, from: to, types: [] })
 
@@ -245,7 +246,7 @@ test('cancelling forgets a prepared navigation only while it still owns the stat
 
   expect(viewTransition.isTransitioning).toBe(false)
 
-  const newer = createResolvedRoute(createRoute({ name: 'newer', path: '/newer' }))
+  const newer = createResolvedRoute(createRoute({ name: 'newer', path: '/newer' }), {}, resolveOptions)
 
   prepare({ to: newer, from: to, types: [] })
   cancel(first)

@@ -8,13 +8,16 @@ import { RouteAlias } from '@/types/routeAlias'
 import { isUrl, ParseUrlOptions, Url } from '@/types/url'
 import { isNamedRoute } from '@/utilities/isNamedRoute'
 
-type MatchOptions = { state?: Partial<unknown> } & ParseUrlOptions
+type MatchOptions = ParseUrlOptions & {
+  state?: Partial<unknown>,
+  defaultStatus: number,
+}
 
 /**
  * Every route's own url is tried before any alias, so an alias never outranks another route's own url
  * regardless of the order the routes were defined in.
  */
-export function getMatchForUrl(routes: Routes, url: string, options: MatchOptions = {}): ResolvedRoute | undefined {
+export function getMatchForUrl(routes: Routes, url: string, options: MatchOptions): ResolvedRoute | undefined {
   const namedRoutes = routes.filter(isNamedRoute)
 
   for (const route of namedRoutes) {

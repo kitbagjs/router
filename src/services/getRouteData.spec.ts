@@ -4,13 +4,13 @@ import { createRoute } from '@/services/createRoute'
 import { createResolvedRoute } from '@/services/createResolvedRoute'
 import { getRouteData } from '@/services/getRouteData'
 import { NavigationAbandonedError } from '@/errors/navigationAbandonedError'
-import { component } from '@/utilities/testHelpers'
+import { component, resolveOptions } from '@/utilities/testHelpers'
 
 test('legacy route data reads only the selected loader through navigation', async () => {
   const parent = createRoute({ path: '/' }).addLoader(() => 'parent', { name: 'parent' })
   const route = createResolvedRoute(createRoute({ parent, path: 'child' })
     .addLoader(() => 'child')
-    .addView(component, { props: () => ({ value: 'props' }) }))
+    .addView(component, { props: () => ({ value: 'props' }) }), {}, resolveOptions)
   const getValue = vi.fn().mockResolvedValue('loaded')
   const data = getRouteData({ getValue }, route)
   assert(data && !(data instanceof Promise))
@@ -22,7 +22,7 @@ test('legacy route data reads only the selected loader through navigation', asyn
 })
 
 test('route data forwards value reader errors', async () => {
-  const route = createResolvedRoute(createRoute({ path: '/' }).addLoader(() => 'value'))
+  const route = createResolvedRoute(createRoute({ path: '/' }).addLoader(() => 'value'), {}, resolveOptions)
   const error = new Error('failed')
   const getValue = vi.fn().mockRejectedValue(error)
 
@@ -30,7 +30,7 @@ test('route data forwards value reader errors', async () => {
 })
 
 test('route data keeps abandoned reads pending for component rendering', async () => {
-  const route = createResolvedRoute(createRoute({ path: '/' }).addLoader(() => 'value'))
+  const route = createResolvedRoute(createRoute({ path: '/' }).addLoader(() => 'value'), {}, resolveOptions)
   const getValue = vi.fn().mockRejectedValue(new NavigationAbandonedError())
   const value = getRouteData({ getValue }, route)
   const settled = vi.fn()

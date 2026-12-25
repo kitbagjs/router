@@ -5,6 +5,7 @@ import { createResolvedRoute } from '@/services/createResolvedRoute'
 import { createRouterHooks } from '@/services/createRouterHooks'
 import { createRouteHooks } from '@/services/createRouteHooks'
 import { createHook } from '@/services/createHook'
+import { resolveOptions } from '@/utilities/testHelpers'
 
 test.each([
   'onBeforeRouteEnter',
@@ -25,7 +26,7 @@ test.each([
 
   for (const [route, count] of [[child, 3], [parent, 2]] as const) {
     callback.mockClear()
-    const resolved = createResolvedRoute(route)
+    const resolved = createResolvedRoute(route, {}, resolveOptions)
 
     await run({
       to: lifecycle.endsWith('Leave') ? null : resolved,
@@ -43,7 +44,7 @@ test('one inherited registration runs once and removal leaves another store regi
   const controller = new AbortController()
   parent.onBeforeRouteEnter(callback, { signal: controller.signal })
   const runner = createRouterHooks({ redirectStatus: 302 })
-  const context = { to: createResolvedRoute(child), from: null, signal: new AbortController().signal }
+  const context = { to: createResolvedRoute(child, {}, resolveOptions), from: null, signal: new AbortController().signal }
 
   await runner.runBeforeRouteHooks(context)
   expect(callback).toHaveBeenCalledTimes(1)
@@ -64,7 +65,7 @@ test('separate global stores retain registrations without repeating them for eac
   runner.addGlobalRouteHooks([plugin.store])
   runner.onBeforeRouteEnter(callback)
 
-  await runner.runBeforeRouteHooks({ to: createResolvedRoute(child), from: null, signal: new AbortController().signal })
+  await runner.runBeforeRouteHooks({ to: createResolvedRoute(child, {}, resolveOptions), from: null, signal: new AbortController().signal })
   expect(callback).toHaveBeenCalledTimes(2)
 })
 
@@ -100,6 +101,6 @@ test('registering a callback twice on one route creates two registrations', asyn
   route.onBeforeRouteEnter(callback)
   const runner = createRouterHooks({ redirectStatus: 302 })
 
-  await runner.runBeforeRouteHooks({ to: createResolvedRoute(route), from: null, signal: new AbortController().signal })
+  await runner.runBeforeRouteHooks({ to: createResolvedRoute(route, {}, resolveOptions), from: null, signal: new AbortController().signal })
   expect(callback).toHaveBeenCalledTimes(2)
 })

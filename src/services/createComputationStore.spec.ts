@@ -8,6 +8,7 @@ import { createRoute } from '@/services/createRoute'
 import { getDataKey } from '@/services/getDataKey'
 import { Computation, DataKind } from '@/types/computation'
 import { ResolvedRoute } from '@/types/resolved'
+import { resolveOptions } from '@/utilities/testHelpers'
 
 function createComputation(route: ResolvedRoute, run: Computation['run'], kind: DataKind = 'loader', name = 'default'): Computation {
   return {
@@ -24,7 +25,7 @@ function createComputation(route: ResolvedRoute, run: Computation['run'], kind: 
 }
 
 function createFixture(run: Computation['run'], kind: DataKind = 'loader'): { route: ResolvedRoute, computation: Computation } {
-  const route = createResolvedRoute(createRoute({ path: '/' }))
+  const route = createResolvedRoute(createRoute({ path: '/' }), {}, resolveOptions)
   const computation = createComputation(route, run, kind)
 
   return { route, computation }

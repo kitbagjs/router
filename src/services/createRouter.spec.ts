@@ -1902,6 +1902,10 @@ describe('router.render response', () => {
 
     const result = await router.render()
 
+    expect(router.resolve('home').status).toBe(status)
+
+    expect(router.route.status).toBe(status)
+
     expect(result).toMatchObject({ kind: 'success', status })
   })
 

@@ -1,7 +1,7 @@
 import { createResolvedRoute } from '@/services/createResolvedRoute'
 import { getDataKey } from '@/services/getDataKey'
 import { PAYLOAD_ELEMENT_ID, payloadToScript } from '@/services/payload'
-import { component } from '@/utilities/testHelpers'
+import { component, resolveOptions } from '@/utilities/testHelpers'
 /* eslint-disable vue/one-component-per-file */
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, onTestFinished, test, vi } from 'vitest'
@@ -511,7 +511,7 @@ test('retains settled data while another navigation waits on a guard', async () 
 })
 
 test('reads hydrated data without rerunning the loader', async () => {
-  const serverRoute = createResolvedRoute(createRoute({ name: 'home', path: '/' }))
+  const serverRoute = createResolvedRoute(createRoute({ name: 'home', path: '/' }), {}, resolveOptions)
   const key = getDataKey({ kind: 'loader', depth: 0, name: 'default', route: serverRoute })
 
   document.body.insertAdjacentHTML('beforeend', payloadToScript({

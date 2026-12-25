@@ -4,13 +4,13 @@ import { createResolvedRoute } from '@/services/createResolvedRoute'
 import { isResolvedRoute } from '@/types/resolved'
 import { isRoute } from '@/types/route'
 import { isUrl } from '@/types/url'
-import { component } from '@/utilities/testHelpers'
+import { component, resolveOptions } from '@/utilities/testHelpers'
 
 test('stringifies the route once when resolving its own URL', () => {
   const route = createRoute({ path: '/user/[id]' })
   const stringify = vi.spyOn(route, 'stringify')
 
-  createResolvedRoute(route, { id: '42' })
+  createResolvedRoute(route, { id: '42' }, resolveOptions)
 
   expect(stringify).toHaveBeenCalledTimes(1)
 })
@@ -20,7 +20,7 @@ test('stringifies the route once when resolving an alias', () => {
   const stringify = vi.spyOn(route, 'stringify')
   const alias = { url: createRoute({ path: '/member' }), params: {} }
 
-  createResolvedRoute(route, { id: '42' }, { alias })
+  createResolvedRoute(route, { id: '42' }, { ...resolveOptions, alias })
 
   expect(stringify).toHaveBeenCalledTimes(1)
 })
@@ -32,7 +32,7 @@ test('given a route with params returns all params', () => {
     query: 'paramB=[paramB]',
   })
     .addView(component)
-  const response = createResolvedRoute(route, { paramA: 'A', paramB: 'B' })
+  const response = createResolvedRoute(route, { paramA: 'A', paramB: 'B' }, resolveOptions)
 
   expect(response.params).toMatchObject({
     paramA: 'A',
@@ -54,7 +54,7 @@ test('given state that matches state params, returns state', () => {
   })
     .addView(component)
 
-  const response = createResolvedRoute(child, {}, { state: { foo: 'true', bar: 'abc' } })
+  const response = createResolvedRoute(child, {}, { ...resolveOptions, state: { foo: 'true', bar: 'abc' } })
 
   expect(response.state).toMatchObject({ foo: true, bar: 'abc' })
 })
@@ -68,7 +68,7 @@ describe('resolve options', () => {
     })
       .addView(component)
 
-    const response = createResolvedRoute(route, {}, { query: 'bar=bar&baz' })
+    const response = createResolvedRoute(route, {}, { ...resolveOptions, query: 'bar=bar&baz' })
 
     expect(response.query.get('foo')).toBe('foo1')
     expect(response.query.getAll('foo')).toMatchObject(['foo1', 'foo2'])
@@ -88,7 +88,7 @@ describe('resolve options', () => {
     })
       .addView(component)
 
-    const response = createResolvedRoute(route, {}, { hash: 'baz' })
+    const response = createResolvedRoute(route, {}, { ...resolveOptions, hash: 'baz' })
 
     expect(response.hash).toBe('#baz')
   })
@@ -98,7 +98,7 @@ test('matched is the last of the resolved matches', () => {
   const parent = createRoute({ name: 'parent', path: '/parent' })
   const child = createRoute({ name: 'child', parent, path: '/child' })
 
-  const resolved = createResolvedRoute(child)
+  const resolved = createResolvedRoute(child, {}, resolveOptions)
 
   expect(resolved.matches).toHaveLength(2)
   expect(resolved.matched).toBe(resolved.matches.at(-1))
@@ -111,14 +111,14 @@ describe('getTitle', () => {
 
     route.setTitle(() => 'Home')
 
-    await expect(createResolvedRoute(route).getTitle()).resolves.toBe('Home')
+    await expect(createResolvedRoute(route, {}, resolveOptions).getTitle()).resolves.toBe('Home')
   })
 
   test('direct title resolution only provides getParentTitle in the context', async () => {
     const route = createRoute({ name: 'home', path: '/' }).addView(component)
     const callback = vi.fn(() => 'Home')
     route.setTitle(callback)
-    const resolved = createResolvedRoute(route)
+    const resolved = createResolvedRoute(route, {}, resolveOptions)
 
     await resolved.getTitle()
 
@@ -130,20 +130,20 @@ describe('getTitle', () => {
   test('resolves to undefined for a route with no title', async () => {
     const route = createRoute({ name: 'home', path: '/' }).addView(component)
 
-    await expect(createResolvedRoute(route).getTitle()).resolves.toBeUndefined()
+    await expect(createResolvedRoute(route, {}, resolveOptions).getTitle()).resolves.toBeUndefined()
   })
 })
 
 test('is a resolved route, and the route it was created from is not', () => {
   const route = createRoute({ name: 'route', path: '/route' }).addView(component)
 
-  expect(isResolvedRoute(createResolvedRoute(route))).toBe(true)
+  expect(isResolvedRoute(createResolvedRoute(route, {}, resolveOptions))).toBe(true)
   expect(isResolvedRoute(route)).toBe(false)
 })
 
 test('is not a route or a url', () => {
   const route = createRoute({ name: 'route', path: '/route' }).addView(component)
-  const resolved = createResolvedRoute(route)
+  const resolved = createResolvedRoute(route, {}, resolveOptions)
 
   expect(isRoute(resolved)).toBe(false)
   expect(isUrl(resolved)).toBe(false)
@@ -157,7 +157,7 @@ test('returns default and named loaders from the route and its ancestors', () =>
   const child = createRoute({ parent, path: '/child' })
     .addLoader(() => 'child', { name: 'child' })
 
-  const route = createResolvedRoute(child)
+  const route = createResolvedRoute(child, {}, resolveOptions)
 
   expect(Object.keys(route.loaders)).toEqual(['default', 'ancestor', 'child'])
   expect(route.loaders.default).toBe(route.matches[0].loaders.default)
@@ -166,7 +166,7 @@ test('returns default and named loaders from the route and its ancestors', () =>
 })
 
 test('returns an empty record for a route without loaders', () => {
-  const route = createResolvedRoute(createRoute({ path: '/' }))
+  const route = createResolvedRoute(createRoute({ path: '/' }), {}, resolveOptions)
 
   expect(route.loaders).toEqual({})
 })

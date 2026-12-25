@@ -6,6 +6,7 @@ import { createRouteHooks } from '@/services/createRouteHooks'
 import { createHook } from '@/services/createHook'
 import { createRejection } from '@/services/createRejection'
 import { HookRemove } from '@/types/hooks'
+import { resolveOptions } from '@/utilities/testHelpers'
 
 const lifecycles = [
   'onBeforeRouteEnter',
@@ -23,7 +24,7 @@ test.each(lifecycles)('%s can remove itself for every registration scope', async
     }
 
     const route = createRoute({ name: 'target', path: '/target' })
-    const resolved = createResolvedRoute(route)
+    const resolved = createResolvedRoute(route, {}, resolveOptions)
     const runner = createRouterHooks({ redirectStatus: 302 })
     const callback = vi.fn((_to, { remove }: { remove: HookRemove }) => {
       remove()
@@ -78,14 +79,14 @@ test('removing a reusable hook leaves other routes and lifecycles registered', a
   first.onAfterRouteEnter(hook)
   second.onBeforeRouteEnter(hook)
   const runner = createRouterHooks({ redirectStatus: 302 })
-  const context = { to: createResolvedRoute(first), from: null, signal: new AbortController().signal }
+  const context = { to: createResolvedRoute(first, {}, resolveOptions), from: null, signal: new AbortController().signal }
 
   await runner.runBeforeRouteHooks(context)
   await runner.runBeforeRouteHooks(context)
   expect(callback).toHaveBeenCalledTimes(1)
   await runner.runAfterRouteHooks(context)
   expect(callback).toHaveBeenCalledTimes(2)
-  await runner.runBeforeRouteHooks({ ...context, to: createResolvedRoute(second) })
+  await runner.runBeforeRouteHooks({ ...context, to: createResolvedRoute(second, {}, resolveOptions) })
   expect(callback).toHaveBeenCalledTimes(3)
 })
 
@@ -100,14 +101,14 @@ test('each invocation removes only its own global or route registration', async 
   child.onBeforeRouteEnter(callback)
   const runner = createRouterHooks({ redirectStatus: 302 })
   runner.onBeforeRouteEnter(callback)
-  const context = { to: createResolvedRoute(child), from: null, signal: new AbortController().signal }
+  const context = { to: createResolvedRoute(child, {}, resolveOptions), from: null, signal: new AbortController().signal }
 
   await runner.runBeforeRouteHooks(context)
   expect(callback).toHaveBeenCalledTimes(3)
   removals[1]()
   await runner.runBeforeRouteHooks(context)
   expect(callback).toHaveBeenCalledTimes(5)
-  await runner.runBeforeRouteHooks({ ...context, to: createResolvedRoute(parent) })
+  await runner.runBeforeRouteHooks({ ...context, to: createResolvedRoute(parent, {}, resolveOptions) })
   expect(callback).toHaveBeenCalledTimes(6)
   removals[0]()
   await runner.runBeforeRouteHooks(context)
@@ -127,7 +128,7 @@ test.each(lifecycles)('%s self-removal preserves separate registrations', async 
   child[lifecycle](callback)
   const runner = createRouterHooks({ redirectStatus: 302 })
   runner[lifecycle](callback)
-  const resolved = createResolvedRoute(child)
+  const resolved = createResolvedRoute(child, {}, resolveOptions)
   const context = {
     to: lifecycle.endsWith('Leave') ? null : resolved,
     from: lifecycle.endsWith('Enter') ? null : resolved,
@@ -148,7 +149,7 @@ test('self-removal detaches the registration signal', async () => {
   })
   route.onBeforeRouteEnter(callback, { signal: controller.signal })
   const runner = createRouterHooks({ redirectStatus: 302 })
-  const context = { to: createResolvedRoute(route), from: null, signal: new AbortController().signal }
+  const context = { to: createResolvedRoute(route, {}, resolveOptions), from: null, signal: new AbortController().signal }
 
   await runner.runBeforeRouteHooks(context)
   route.onBeforeRouteEnter(callback)
@@ -165,7 +166,7 @@ test('duplicate callbacks on one route remove their own registrations', async ()
   route.onBeforeRouteEnter(callback)
   route.onBeforeRouteEnter(callback)
   const runner = createRouterHooks({ redirectStatus: 302 })
-  const context = { to: createResolvedRoute(route), from: null, signal: new AbortController().signal }
+  const context = { to: createResolvedRoute(route, {}, resolveOptions), from: null, signal: new AbortController().signal }
 
   await runner.runBeforeRouteHooks(context)
   await runner.runBeforeRouteHooks(context)

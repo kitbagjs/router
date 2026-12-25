@@ -7,7 +7,7 @@ import { useNavigation } from '@/main'
 import { createRoute } from '@/services/createRoute'
 import { createRouter } from '@/services/createRouter'
 import { payloadToScript } from '@/services/payload'
-import { component } from '@/utilities/testHelpers'
+import { component, resolveOptions } from '@/utilities/testHelpers'
 
 const progressReport = defineComponent(() => {
   const { pending, to, settled, total, progress } = useNavigation()
@@ -47,7 +47,7 @@ test('the values update through a navigation', async () => {
 })
 
 test('a hydrating navigation counts nothing', async () => {
-  const serverRoute = createResolvedRoute(createRoute({ name: 'home', path: '/' }))
+  const serverRoute = createResolvedRoute(createRoute({ name: 'home', path: '/' }), {}, resolveOptions)
   const key = getDataKey({ kind: 'loader', depth: 0, name: 'default', route: serverRoute })
 
   document.body.innerHTML = payloadToScript({

@@ -173,7 +173,7 @@ export function createRouter<
   } = getRoutesForRouter(routesOrArrayOfRoutes, plugins, { base, rejections })
   const notFoundRejection = getRejectionByName('NotFound')
   const navigation = createRouterNavigation()
-  const notFoundRoute = createResolvedRoute(notFoundRejection.route)
+  const notFoundRoute = createResolvedRoute(notFoundRejection.route, {}, { defaultStatus })
 
   const hooks = createRouterHooks({ redirectStatus, onHookAdded: addHookContext })
 
@@ -196,7 +196,7 @@ export function createRouter<
     const urlIsRelative = !isExternal(url)
     const filteredRoutes = routes.filter((route) => route.isRelative === urlIsRelative)
 
-    return getMatchForUrl(filteredRoutes, url, { ...resolveOptions, removeTrailingSlashes })
+    return getMatchForUrl(filteredRoutes, url, { ...resolveOptions, removeTrailingSlashes, defaultStatus })
   }
 
   /**
@@ -466,7 +466,7 @@ export function createRouter<
       throw new RouteNotFoundError(source)
     }
 
-    return createResolvedRoute(match, params, options)
+    return createResolvedRoute(match, params, { ...options, defaultStatus })
   }
 
   function getPushNavigation(
@@ -727,7 +727,7 @@ export function createRouter<
 
     return {
       kind: 'success',
-      status: defaultStatus,
+      status: resolved.status,
       title,
       failures,
       payload: payloadToScript({ kind: 'success', url: initialUrl, values }),

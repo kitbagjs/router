@@ -1,16 +1,16 @@
 import { expect, test } from 'vitest'
 import { createRoute } from '@/services/createRoute'
 import { createResolvedRoute } from '@/services/createResolvedRoute'
-import { component } from '@/utilities/testHelpers'
+import { component, resolveOptions } from '@/utilities/testHelpers'
 
 test('setTitle returns its receiver and applies immediately', async () => {
   const route = createRoute({ name: 'home', path: '/' })
 
   expect(route.setTitle(() => 'Home')).toBe(route)
-  expect(await createResolvedRoute(route).getTitle()).toBe('Home')
+  expect(await createResolvedRoute(route, {}, resolveOptions).getTitle()).toBe('Home')
 
   route.setTitle(() => 'Updated')
-  expect(await createResolvedRoute(route).getTitle()).toBe('Updated')
+  expect(await createResolvedRoute(route, {}, resolveOptions).getTitle()).toBe('Updated')
 })
 
 test('title callbacks survive chaining and retain parent title access', async () => {
@@ -21,7 +21,7 @@ test('title callbacks survive chaining and retain parent title access', async ()
     .addLoader(() => 42)
     .onBeforeRouteEnter(() => {})
 
-  expect(await createResolvedRoute(child).getTitle()).toBe('Parent - Child')
+  expect(await createResolvedRoute(child, {}, resolveOptions).getTitle()).toBe('Parent - Child')
   expect(child.setTitle(() => 'New title')).toBe(child)
-  expect(await createResolvedRoute(child).getTitle()).toBe('New title')
+  expect(await createResolvedRoute(child, {}, resolveOptions).getTitle()).toBe('New title')
 })

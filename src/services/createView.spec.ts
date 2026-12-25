@@ -6,7 +6,7 @@ import { createRoute } from '@/services/createRoute'
 import { createResolvedRoute } from '@/services/createResolvedRoute'
 import { createRouterNavigation } from '@/services/createRouterNavigation'
 import { createRouter } from '@/services/createRouter'
-import { component } from '@/utilities/testHelpers'
+import { component, resolveOptions } from '@/utilities/testHelpers'
 import { getComputations } from '@/services/getComputations'
 
 test('one view computes props and loader data independently for multiple routes', async () => {
@@ -20,7 +20,7 @@ test('one view computes props and loader data independently for multiple routes'
     .addView(view, { name: 'sidebar' })
 
   for (const [route, name] of [[first, 'default'], [second, 'sidebar']] as const) {
-    const resolved = createResolvedRoute(route, { id: '1' })
+    const resolved = createResolvedRoute(route, { id: '1' }, resolveOptions)
     const navigation = createRouterNavigation().createStore()
     const values = navigation.compute(resolved, getComputations(resolved))
     await Promise.all(values)

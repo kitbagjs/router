@@ -3,10 +3,11 @@ import { createResolvedRoute } from '@/services/createResolvedRoute'
 import { createRoute } from '@/services/createRoute'
 import { getDataKey } from '@/services/getDataKey'
 import { parseDataKey } from '@/services/parseDataKey'
+import { resolveOptions } from '@/utilities/testHelpers'
 
 test('parses a generated key with serialized and absent state values', () => {
   const route = createRoute({ name: 'product', path: '/products/[id]', state: { page: Number, tab: String } })
-  const resolved = createResolvedRoute(route, { id: '42' }, { hash: 'reviews', state: { page: 2 } })
+  const resolved = createResolvedRoute(route, { id: '42' }, { ...resolveOptions, hash: 'reviews', state: { page: 2 } })
   const key = getDataKey({ route: resolved, depth: 0, kind: 'props', name: 'default' })
 
   expect(parseDataKey(key)).toEqual([
@@ -20,7 +21,7 @@ test('parses a generated key with serialized and absent state values', () => {
 })
 
 test('parses a fallback loader key on an unnamed route', () => {
-  const route = createResolvedRoute(createRoute({ path: '/' }))
+  const route = createResolvedRoute(createRoute({ path: '/' }), {}, resolveOptions)
   const key = getDataKey({ route, depth: -1, kind: 'loader', name: 'fallback-1' })
 
   expect(parseDataKey(key)).toEqual(['', '/', [], -1, 'loader', 'fallback-1'])

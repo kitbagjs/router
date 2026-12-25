@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest'
 import { createRouterHooks } from '@/services/createRouterHooks'
 import { BeforeEnterHook } from '@/types/hooks'
 import { ResolvedRoute } from '@/types/resolved'
-import { component } from '@/utilities/testHelpers'
+import { component, resolveOptions } from '@/utilities/testHelpers'
 import { createRoute } from './createRoute'
 import { createResolvedRoute } from './createResolvedRoute'
 
@@ -11,7 +11,7 @@ const { signal } = new AbortController()
 test('hook context identifies the lifecycle', async () => {
   const observed: string[] = []
   const hooks = createRouterHooks({ redirectStatus: 302 })
-  const to = createResolvedRoute(createRoute({ name: 'home', path: '/' }))
+  const to = createResolvedRoute(createRoute({ name: 'home', path: '/' }), {}, resolveOptions)
   hooks.onBeforeRouteEnter((_to, { lifecycle }) => {
     observed.push(lifecycle)
   })
@@ -42,8 +42,8 @@ test('calls hook with correct routes', () => {
   })
     .addView(component)
 
-  const to = createResolvedRoute(toRoute, {})
-  const from = createResolvedRoute(fromRoute, {})
+  const to = createResolvedRoute(toRoute, {}, resolveOptions)
+  const from = createResolvedRoute(fromRoute, {}, resolveOptions)
 
   runBeforeRouteHooks({ to, from, signal })
 
@@ -87,8 +87,8 @@ test.each<{ type: string, status: string, hook: BeforeEnterHook }>([
 
   fromRoute.onBeforeRouteEnter(hook)
 
-  const to = createResolvedRoute(toRoute, {})
-  const from = createResolvedRoute(fromRoute, {})
+  const to = createResolvedRoute(toRoute, {}, resolveOptions)
+  const from = createResolvedRoute(fromRoute, {}, resolveOptions)
 
   const response = await runBeforeRouteHooks({ to, from, signal })
 
@@ -117,8 +117,8 @@ test('hook is called in order', async () => {
   })
     .addView(component)
 
-  const to = createResolvedRoute(toRoute, {})
-  const from = createResolvedRoute(fromRoute, {})
+  const to = createResolvedRoute(toRoute, {}, resolveOptions)
+  const from = createResolvedRoute(fromRoute, {}, resolveOptions)
 
   await runBeforeRouteHooks({ to, from, signal })
 
@@ -151,7 +151,7 @@ test('multiple onError callbacks run in order', () => {
   })
     .addView(component)
 
-  const to = createResolvedRoute(toRoute, {})
+  const to = createResolvedRoute(toRoute, {}, resolveOptions)
   const from: ResolvedRoute | null = null
 
   runErrorHooks(testError, { to, from, source: 'hook' })
@@ -187,7 +187,7 @@ test('when onError callback calls reject, other onError callbacks do not run', (
   })
     .addView(component)
 
-  const to = createResolvedRoute(toRoute, {})
+  const to = createResolvedRoute(toRoute, {}, resolveOptions)
   const from: ResolvedRoute | null = null
 
   expect(() => {
@@ -220,7 +220,7 @@ test('when onError callback calls push, other onError callbacks do not run', () 
   })
     .addView(component)
 
-  const to = createResolvedRoute(toRoute, {})
+  const to = createResolvedRoute(toRoute, {}, resolveOptions)
   const from: ResolvedRoute | null = null
 
   expect(() => {
@@ -252,7 +252,7 @@ test('when onError callback calls replace, other onError callbacks do not run', 
   })
     .addView(component)
 
-  const to = createResolvedRoute(toRoute, {})
+  const to = createResolvedRoute(toRoute, {}, resolveOptions)
   const from: ResolvedRoute | null = null
 
   expect(() => {
@@ -279,7 +279,7 @@ test('when to is null, only leave hooks are called', async () => {
   })
 
   const fromRoute = createRoute({ name: 'routeA' }).addView(component)
-  const from = createResolvedRoute(fromRoute, {})
+  const from = createResolvedRoute(fromRoute, {}, resolveOptions)
 
   await runBeforeRouteHooks({ to: null, from, signal })
 

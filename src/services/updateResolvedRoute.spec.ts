@@ -3,12 +3,12 @@ import { createRoute } from '@/services/createRoute'
 import { createResolvedRoute } from '@/services/createResolvedRoute'
 import { updateResolvedRoute } from '@/services/updateResolvedRoute'
 import { isResolvedRoute } from '@/types/resolved'
-import { component } from '@/utilities/testHelpers'
+import { component, resolveOptions } from '@/utilities/testHelpers'
 
 const route = createRoute({ name: 'route', path: '/route/[id]', query: 'sort=[sort]', state: { foo: String, bar: String } }).addView(component)
 
 test('appends query and sets hash on the href, query, and hash', () => {
-  const resolved = createResolvedRoute(route, { id: '1', sort: 'asc' }, { query: { page: '2' } })
+  const resolved = createResolvedRoute(route, { id: '1', sort: 'asc' }, { ...resolveOptions, query: { page: '2' } })
 
   const response = updateResolvedRoute(resolved, { query: { q: 'cats' }, hash: 'results' })
 
@@ -18,7 +18,7 @@ test('appends query and sets hash on the href, query, and hash', () => {
 })
 
 test('keeps the route identity and params', () => {
-  const resolved = createResolvedRoute(route, { id: '1', sort: 'asc' })
+  const resolved = createResolvedRoute(route, { id: '1', sort: 'asc' }, resolveOptions)
 
   const response = updateResolvedRoute(resolved, { query: { q: 'cats' } })
 
@@ -28,7 +28,7 @@ test('keeps the route identity and params', () => {
 })
 
 test('given no options, leaves href, query, and hash unchanged', () => {
-  const resolved = createResolvedRoute(route, { id: '1', sort: 'asc' }, { query: { page: '2' }, hash: 'top' })
+  const resolved = createResolvedRoute(route, { id: '1', sort: 'asc' }, { ...resolveOptions, query: { page: '2' }, hash: 'top' })
 
   const response = updateResolvedRoute(resolved, {})
 
@@ -38,7 +38,7 @@ test('given no options, leaves href, query, and hash unchanged', () => {
 })
 
 test('merges state with the new values overriding', () => {
-  const resolved = createResolvedRoute(route, { id: '1', sort: 'asc' }, { state: { foo: 'a', bar: 'b' } })
+  const resolved = createResolvedRoute(route, { id: '1', sort: 'asc' }, { ...resolveOptions, state: { foo: 'a', bar: 'b' } })
 
   const response = updateResolvedRoute(resolved, { state: { bar: 'c' } })
 
@@ -46,7 +46,7 @@ test('merges state with the new values overriding', () => {
 })
 
 test('returns a resolved route', () => {
-  const resolved = createResolvedRoute(route, { id: '1', sort: 'asc' })
+  const resolved = createResolvedRoute(route, { id: '1', sort: 'asc' }, resolveOptions)
 
   expect(isResolvedRoute(updateResolvedRoute(resolved, { hash: 'top' }))).toBe(true)
 })
@@ -54,7 +54,7 @@ test('returns a resolved route', () => {
 test('getTitle sees the updated route', async () => {
   const titled = createRoute({ name: 'titled', path: '/titled' }).addView(component)
   titled.setTitle((to) => `Results for ${to.query.get('q')}`)
-  const resolved = createResolvedRoute(titled)
+  const resolved = createResolvedRoute(titled, {}, resolveOptions)
 
   const response = updateResolvedRoute(resolved, { query: { q: 'cats' } })
 

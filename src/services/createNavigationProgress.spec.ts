@@ -2,9 +2,9 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, test } from 'vitest'
 import { createNavigationProgress, NavigationProgress, NavigationProgressTracker } from '@/services/createNavigationProgress'
 import { createResolvedRoute } from '@/services/createResolvedRoute'
-import { routes } from '@/utilities/testHelpers'
+import { routes, resolveOptions } from '@/utilities/testHelpers'
 
-const to = createResolvedRoute(routes[0], { paramA: 'a' })
+const to = createResolvedRoute(routes[0], { paramA: 'a' }, resolveOptions)
 
 function begin(navigationProgress: NavigationProgress, expected: number): NavigationProgressTracker {
   return navigationProgress.begin({ to, from: null, expected })

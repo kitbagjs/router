@@ -3,9 +3,10 @@ import { getViewTransitionTypes, supportsViewTransitions, supportsViewTransition
 import { createRoute } from '@/services/createRoute'
 import { createResolvedRoute } from '@/services/createResolvedRoute'
 import { ViewTransitionContext } from '@/types/viewTransition'
+import { resolveOptions } from '@/utilities/testHelpers'
 
-const to = createResolvedRoute(createRoute({ name: 'to', path: '/to' }))
-const from = createResolvedRoute(createRoute({ name: 'from', path: '/from' }))
+const to = createResolvedRoute(createRoute({ name: 'to', path: '/to' }), {}, resolveOptions)
+const from = createResolvedRoute(createRoute({ name: 'from', path: '/from' }), {}, resolveOptions)
 const context: ViewTransitionContext = { to, from }
 
 describe('getViewTransitionTypes', () => {

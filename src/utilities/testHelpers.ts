@@ -1,4 +1,7 @@
 import { createRoute } from '@/services/createRoute'
+import { DEFAULT_STATUS } from '@/utilities/getRouterOptions'
+
+export const resolveOptions = { defaultStatus: DEFAULT_STATUS }
 
 export const random = {
   number(options: { min?: number, max?: number } = {}): number {

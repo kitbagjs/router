@@ -3,6 +3,7 @@ import { getBeforeHooksFromRoutes } from '@/services/getRouteHooks'
 import { createRoute } from './createRoute'
 import { createResolvedRoute } from './createResolvedRoute'
 import { getHooks } from '@/types/hooks'
+import { resolveOptions } from '@/utilities/testHelpers'
 
 test('given two ResolvedRoutes returns before timing hooks in correct order', () => {
   const parent = createRoute({
@@ -47,8 +48,8 @@ test('given two ResolvedRoutes returns before timing hooks in correct order', ()
   grandchildB.onBeforeRouteUpdate(vi.fn(() => {}))
   grandchildB.onBeforeRouteLeave(vi.fn(() => {}))
 
-  const to = createResolvedRoute(grandchildA, {})
-  const from = createResolvedRoute(grandchildB, {})
+  const to = createResolvedRoute(grandchildA, {}, resolveOptions)
+  const from = createResolvedRoute(grandchildB, {}, resolveOptions)
 
   const hooks = getBeforeHooksFromRoutes(to, from)
 

@@ -12,6 +12,8 @@ import { UrlString } from '@/types/urlString'
 type ResolvedUrlRouteInternal = ResolvedRoute & ResolvedRouteInternal
 
 type CreateResolvedRouteOptions = RouterResolveOptions & {
+  defaultStatus: number,
+
   /**
    * The alias the route was matched through, which is what `href` is built from instead of the route's
    * own url.
@@ -49,15 +51,17 @@ function getResolvedUrls(route: Route, params: ParamValues, options: CreateResol
   return { canonical, href }
 }
 
-export function createResolvedRoute(route: Route, params: ParamValues = {}, options: CreateResolvedRouteOptions = {}): ResolvedUrlRouteInternal {
+export function createResolvedRoute(route: Route, params: ParamValues, options: CreateResolvedRouteOptions): ResolvedUrlRouteInternal {
+  const { state, defaultStatus } = options
   const { canonical, href } = getResolvedUrls(route, params, options)
   const definition = createResolvedRouteDefinition(route, { href, params })
 
   const resolved: ResolvedUrlRouteInternal = {
     ...definition,
     kind: 'route',
+    status: defaultStatus,
     canonical,
-    state: getStateValues(route.state, options.state),
+    state: getStateValues(route.state, state),
     getTitle: () => definition.getRouteTitle(resolved),
   }
 

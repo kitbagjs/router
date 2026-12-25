@@ -72,6 +72,7 @@ export function createRouterRoute({ routerKey, route: initialRoute, push, getRou
   }
 
   const kind = computed(() => route.value.kind)
+  const status = computed(() => route.value.status)
   const id = computed(() => route.value.id)
   const matched = computed(() => route.value.matched)
   const matches = computed(() => route.value.matches)
@@ -189,6 +190,7 @@ export function createRouterRoute({ routerKey, route: initialRoute, push, getRou
   const routerRoute = reactive({
     ...internal,
     kind,
+    status,
     loaders,
     id,
     matched,
