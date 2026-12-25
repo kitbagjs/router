@@ -1893,6 +1893,19 @@ describe('router.render response', () => {
   })
 
   test.each([
+    { options: { defaultStatus: 201 }, status: 201 },
+    { options: { rejectStatus: 403 }, status: 200 },
+    { options: { defaultStatus: 201, rejectStatus: 403 }, status: 201 },
+  ])('renders a successful route with status $status for $options', async ({ options, status }) => {
+    const route = createRoute({ name: 'home', path: '/' }).addView(component)
+    const router = createRouter([route], { ssr: true, initialUrl: '/', ...options })
+
+    const result = await router.render()
+
+    expect(result).toMatchObject({ kind: 'success', status })
+  })
+
+  test.each([
     { defaultStatus: 403 },
     { rejectStatus: 403 },
     { defaultStatus: 403, rejectStatus: 401 },

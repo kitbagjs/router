@@ -156,6 +156,7 @@ export function createRouter<
     removeTrailingSlashes,
     redirectStatus,
     defaultStatus,
+    defaultRejectionStatus,
     isGlobalRouter,
   } = getRouterOptions(options)
 
@@ -713,7 +714,7 @@ export function createRouter<
 
       return {
         kind: 'reject',
-        status: rejection.status ?? defaultStatus,
+        status: rejection.status ?? defaultRejectionStatus,
         rejection: rejection.name,
         title,
         payload: payloadToScript({ kind: 'reject', url: initialUrl, rejection: rejection.name }),
@@ -726,7 +727,7 @@ export function createRouter<
 
     return {
       kind: 'success',
-      status: 200,
+      status: defaultStatus,
       title,
       failures,
       payload: payloadToScript({ kind: 'success', url: initialUrl, values }),

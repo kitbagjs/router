@@ -14,6 +14,7 @@ const DEFAULT_STATUS = 200
 const DEFAULT_IS_GLOBAL_ROUTER = true
 
 type ResolvedRouterOptions = Required<Omit<RouterOptions, 'rejectStatus' | 'initialUrl' | 'base' | 'prefetch' | 'transformer'>> & {
+  defaultRejectionStatus: number,
   initialUrl: UrlString,
   base: RouterOptions['base'],
   prefetch: RouterOptions['prefetch'],
@@ -37,7 +38,8 @@ export function getRouterOptions(options: RouterOptions = {}): ResolvedRouterOpt
     rejections: options.rejections ?? DEFAULT_REJECTIONS,
     removeTrailingSlashes: options.removeTrailingSlashes ?? DEFAULT_REMOVE_TRAILING_SLASHES,
     redirectStatus: options.redirectStatus ?? DEFAULT_REDIRECT_STATUS,
-    defaultStatus: getDefaultStatusOption(options),
+    defaultStatus: options.defaultStatus ?? DEFAULT_STATUS,
+    defaultRejectionStatus: getDefaultRejectionStatusOption(options),
     isGlobalRouter: options.isGlobalRouter ?? DEFAULT_IS_GLOBAL_ROUTER,
   }
 }
@@ -50,7 +52,7 @@ function getHydrateOption(options: RouterOptions, ssr: boolean): boolean {
   return options.hydrate ?? DEFAULT_HYDRATE
 }
 
-function getDefaultStatusOption(options: RouterOptions): number {
+function getDefaultRejectionStatusOption(options: RouterOptions): number {
   // eslint-disable-next-line @typescript-eslint/no-deprecated -- Support the legacy option.
   return options.defaultStatus ?? options.rejectStatus ?? DEFAULT_STATUS
 }
