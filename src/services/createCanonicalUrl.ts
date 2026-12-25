@@ -1,11 +1,12 @@
 import { parseUrl, stringifyUrl } from '@/services/urlParser'
+import { ParamValues } from '@/types/params'
 import { RouteAliasMatch } from '@/types/routeAlias'
 import { isUrl, Url } from '@/types/url'
 import { UrlString } from '@/types/urlString'
 
 type CreateCanonicalUrlContext = {
   route: Url,
-  params: Record<string, unknown>,
+  params: ParamValues,
   alias?: RouteAliasMatch,
 }
 
@@ -20,12 +21,11 @@ export function createCanonicalUrl(visitedUrl: UrlString, context: CreateCanonic
     throw new Error('createCanonicalUrl called with an invalid url')
   }
 
-  const url = route.stringify(params)
-
   if (!alias) {
     return visitedUrl
   }
 
+  const url = route.stringify(params)
   const visited = parseUrl(visitedUrl)
   const parts = parseUrl(url)
   const declaredQuery = new URLSearchParams(route.schema.query.value)

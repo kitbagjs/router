@@ -1,6 +1,7 @@
 import { createResolvedRoute } from '@/services/createResolvedRoute'
 import { parseUrl } from '@/services/urlParser'
 import { filterQueryParams } from '@/services/queryParamFilter'
+import { ParamValues } from '@/types/params'
 import { ResolvedRoute } from '@/types/resolved'
 import { isRoute, Route, RouteInternal, Routes } from '@/types/route'
 import { RouteAlias } from '@/types/routeAlias'
@@ -93,7 +94,7 @@ function isMatch(value: Url, url: string, options: ParseUrlOptions): boolean {
   return isUrl(value) ? value.isMatch(url, options) : true
 }
 
-function tryStringify(route: Route, params: Record<string, unknown>): string | undefined {
+function tryStringify(route: Route, params: ParamValues): string | undefined {
   try {
     return route.stringify(params)
   } catch {
