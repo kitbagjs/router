@@ -281,7 +281,9 @@ test('rejections run enter, update, and leave hooks locally and globally', async
   await router.start()
   expect(local).toEqual(['before enter', 'after enter'])
   expect(global).toEqual(local)
-  expect(requested).toHaveBeenLastCalledWith('Denied', expect.objectContaining({ to: expect.objectContaining({ name: 'page' }) }))
+  expect(requested).toHaveBeenLastCalledWith('Denied', expect.objectContaining({
+    to: expect.objectContaining({ name: 'Denied', source: expect.objectContaining({ name: 'page' }) }),
+  }))
 
   router.route.query.set('reason', 'expired')
   await flushPromises()
