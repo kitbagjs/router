@@ -874,7 +874,7 @@ describe('router.onError', () => {
 })
 
 describe('router.onRejection', () => {
-  test('router.reject passes the current route as to and null as from', async () => {
+  test('router.reject passes the resolved rejection as to and the current route as from', async () => {
     const onRejection = vi.fn()
 
     const rejection = createRejection({
@@ -896,8 +896,12 @@ describe('router.onRejection', () => {
 
     expect(onRejection).toHaveBeenCalledWith('CustomRejection', {
       remove: expect.any(Function),
-      to: expect.objectContaining({ kind: 'route', name: 'route' }),
-      from: null,
+      to: expect.objectContaining({
+        kind: 'rejection',
+        name: 'CustomRejection',
+        source: expect.objectContaining({ kind: 'route', name: 'route' }),
+      }),
+      from: expect.objectContaining({ kind: 'route', name: 'route' }),
     })
   })
 
@@ -919,7 +923,9 @@ describe('router.onRejection', () => {
     expect(onRejection).toHaveBeenCalledWith('NotFound', {
       remove: expect.any(Function),
       to: expect.objectContaining({
-        name: 'route-with-rejection',
+        kind: 'rejection',
+        name: 'NotFound',
+        source: expect.objectContaining({ name: 'route-with-rejection' }),
       }),
       from: null,
     })
@@ -1007,7 +1013,7 @@ describe('a url that matches no route', () => {
 
     expect(onRejection).toHaveBeenCalledWith('NotFound', {
       remove: expect.any(Function),
-      to: null,
+      to: expect.objectContaining({ kind: 'rejection', name: 'NotFound', href: '/does-not-exist', source: null }),
       from: null,
     })
   })

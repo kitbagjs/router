@@ -1,12 +1,12 @@
 import { BuiltInRejectionType, Rejections, RejectionType } from '@/types/rejection'
-import { ResolvedRoute } from '@/types/resolved'
+import { ResolvedRejection, ResolvedRoute } from '@/types/resolved'
 
 export type RouterReject<TRejections extends Rejections | undefined> = <TSource extends (RejectionType<TRejections> | BuiltInRejectionType)>(name: TSource) => Promise<void>
 
 /**
- * The routes a rejection happened between, which rejection hooks are given.
+ * The rejection being navigated to and the previously committed route.
  */
 export type RejectContext = {
-  to: ResolvedRoute | null,
+  to: ResolvedRejection,
   from: ResolvedRoute | null,
 }

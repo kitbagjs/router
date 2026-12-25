@@ -3,7 +3,7 @@ import { Hooks } from '@/models/hooks'
 import { isResolvedRoute, RouterResolvedRouteUnion, ResolvedRouteUnion, ResolvedRejection } from '@/types/resolved'
 import { AnyFunction, MaybePromise } from '@/types/utilities'
 import { isRoute, Route, Routes } from '@/types/route'
-import { RouterReject } from '@/types/routerReject'
+import { RejectContext, RouterReject } from '@/types/routerReject'
 import { RouterPush } from '@/types/routerPush'
 import { RouterReplace } from '@/types/routerReplace'
 import { Rejection, Rejections, DefaultNotFound } from '@/types/rejection'
@@ -322,32 +322,29 @@ export type AfterHookRunner = <TRoutes extends Routes>(context: HookRunnerContex
 
 export type RejectionHookContext<
   TRoutes extends Routes = Routes,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
+  TRouteTo extends Route = Rejection,
+  TRouteFrom extends Route = TRoutes[number] | Rejection
 > = {
   remove: HookRemove,
-  to: ResolvedRouteUnion<TRouteTo> | null,
+  to: ResolvedRejection<TRouteTo, TRoutes[number]>,
   from: ResolvedRouteUnion<TRouteFrom> | null,
 }
 
 export type RejectionHook<
   TRejection extends string = string,
   TRoutes extends Routes = Routes,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
+  TRouteTo extends Route = Rejection<TRejection>,
+  TRouteFrom extends Route = TRoutes[number] | Rejection<TRejection>
 > = (rejection: TRejection, context: RejectionHookContext<TRoutes, TRouteTo, TRouteFrom>) => MaybePromise<void>
 
 export type AddRejectionHook<
   TRejections extends string = string,
   TRoutes extends Routes = Routes,
-  TRouteTo extends Route = TRoutes[number],
-  TRouteFrom extends Route = TRoutes[number]
+  TRouteTo extends Route = Rejection<TRejections>,
+  TRouteFrom extends Route = TRoutes[number] | Rejection<TRejections>
 > = (hook: RejectionHook<TRejections, TRoutes, TRouteTo, TRouteFrom>, options?: HookRegistrationOptions) => HookRemove
 
-export type RejectionHookRunner<TRejection extends Rejection = Rejection, TRoutes extends Routes = Routes> = (
-  rejection: TRejection,
-  context: { to: RouterResolvedRouteUnion<TRoutes> | null, from: RouterResolvedRouteUnion<TRoutes> | null },
-) => void
+export type RejectionHookRunner = (context: RejectContext) => void
 
 export type ErrorHookSource = 'props' | 'loader' | 'hook' | 'component'
 

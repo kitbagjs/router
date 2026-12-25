@@ -333,8 +333,12 @@ test('rejection hooks are called correctly', async () => {
 
   expect(onRejection).toHaveBeenCalledTimes(1)
   expect(onRejection).toHaveBeenCalledWith('CustomRejection', expect.objectContaining({
-    to: expect.objectContaining({ kind: 'route', name: 'parentC' }),
-    from: null,
+    to: expect.objectContaining({
+      kind: 'rejection',
+      name: 'CustomRejection',
+      source: expect.objectContaining({ kind: 'route', name: 'parentC' }),
+    }),
+    from: expect.objectContaining({ kind: 'route', name: 'parentC' }),
   }))
 })
 
