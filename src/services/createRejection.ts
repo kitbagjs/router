@@ -1,45 +1,25 @@
-import { createRejectionHooks } from '@/services/createRejectionHooks'
-import { genericRejection } from '@/components/rejection'
-import { RejectionHooks } from '@/types/hooks'
-import { IS_REJECTION_SYMBOL, Rejection, RejectionInternal, RejectionOptions } from '@/types/rejection'
-import { markRaw } from 'vue'
-import { createRoute } from '@/services/createRoute'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
-import { RouteSetTitle } from '@/types/routeTitle'
-import { DEFAULT_STATUS } from '@/utilities/getRouterOptions'
+import { Rejection, RejectionOptions, RejectionWithMethods } from '@/types/rejection'
+import { createRouteDefinition } from '@/services/createRouteDefinition'
+import { withRouteMethods } from '@/services/withRouteMethods'
+import { Route, RouteInternal } from '@/types/route'
+import { addViewToMatch } from '@/services/addView'
+import { getRejectionName } from '@/utilities/getRejectionName'
+import { getRejectionView } from '@/utilities/getRejectionView'
 
-export function createRejection<TType extends string>(options: RejectionOptions<TType>): Rejection<TType> & RejectionHooks<TType> & RouteSetTitle
+export function createRejection<const TOptions extends RejectionOptions>(options: TOptions): RejectionWithMethods<TOptions>
 
-export function createRejection(options: RejectionOptions): Rejection {
-  const { component, status } = options
-  // eslint-disable-next-line @typescript-eslint/no-deprecated -- Support the legacy option.
-  const name = 'name' in options ? options.name : options.type
-  const { store, ...hooks } = createRejectionHooks()
+export function createRejection(options: RejectionOptions): Route {
+  const name = getRejectionName(options)
+  const { route, hooks } = createRouteDefinition({ ...options, name })
+  const view = getRejectionView(name, options.component)
 
-  const route = createRoute({
-    name,
-  }).addView(markRaw(component ?? genericRejection(name)))
-
-  const { setTitle } = route
-
-  const getTitle = (): Promise<string | undefined> => createResolvedRoute(route, {}, { defaultStatus: status ?? DEFAULT_STATUS }).getTitle()
-
-  const internal = {
-    [IS_REJECTION_SYMBOL]: true,
-    route,
-    hooks: [store],
-  } satisfies RejectionInternal
-
-  const rejection = {
+  const rejection: Rejection & RouteInternal = {
+    ...route,
     kind: 'rejection',
-    name,
     type: name,
-    status,
-    setTitle,
-    getTitle,
-    ...hooks,
-    ...internal,
-  } satisfies Rejection & RejectionInternal & RejectionHooks & RouteSetTitle
+    status: options.status,
+    matches: route.matches.map((match) => addViewToMatch({ ...match, kind: 'rejection' }, view)),
+  }
 
-  return rejection
+  return withRouteMethods(rejection, hooks)
 }

@@ -55,6 +55,15 @@ test('routes and rejections cannot share a name in either registration order', (
 
   expect(() => getRoutesForRouter([route], [], { rejections: [denied] })).toThrow(DuplicateNamesError)
   expect(() => getRoutesForRouter([route]).addContext([denied])).toThrow(DuplicateNamesError)
+  expect(() => getRoutesForRouter([createRoute({ name: 'NotFound', path: '/' })])).toThrow(DuplicateNamesError)
+})
+
+test('custom NotFound replaces the built in rejection without becoming a URL match', () => {
+  const notFound = createRejection({ name: 'NotFound' }).setTitle(() => 'Missing')
+  const registry = getRoutesForRouter([], [], { rejections: [notFound] })
+
+  expect(registry.getRejectionByName('NotFound')).toBe(notFound)
+  expect(registry.routes).toEqual([])
 })
 
 test('given routes without names, removes routes from response', () => {
