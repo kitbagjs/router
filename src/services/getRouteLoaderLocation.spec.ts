@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { createRoute } from '@/services/createRoute'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { getRouteLoaderLocation } from '@/services/getRouteLoaderLocation'
 
 test('default selection remains separate from subsequently added named loaders', () => {

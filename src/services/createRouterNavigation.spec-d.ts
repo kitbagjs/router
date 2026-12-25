@@ -1,6 +1,6 @@
 import { expectTypeOf, test } from 'vitest'
 import { createRouterNavigation } from '@/services/createRouterNavigation'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { createRoute } from '@/services/createRoute'
 import { DataResult } from '@/services/createDataStore'
 import { CallbackContextResponse } from '@/types/callbackContext'

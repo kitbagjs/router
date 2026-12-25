@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest'
 import { createRoute } from '@/services/createRoute'
 import { createExternalRoute } from '@/services/createExternalRoute'
 import { createRouter } from '@/services/createRouter'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { createRouterHooks } from '@/services/createRouterHooks'
 import { component } from '@/utilities/testHelpers'
 

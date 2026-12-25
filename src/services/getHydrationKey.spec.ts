@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { createRoute } from '@/services/createRoute'
 import { getDataKey, GetDataKeyOptions } from '@/services/getDataKey'
 import { getHydrationKey } from '@/services/getHydrationKey'

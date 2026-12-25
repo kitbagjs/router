@@ -1,4 +1,4 @@
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { getDataKey } from '@/services/getDataKey'
 import { PAYLOAD_ELEMENT_ID, payloadToScript } from '@/services/payload'
 import { component } from '@/utilities/testHelpers'

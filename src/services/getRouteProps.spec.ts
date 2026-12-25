@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { createRoute } from '@/services/createRoute'
 import { getRouteProps } from '@/services/getRouteProps'
 import { CallbackContextResponse } from '@/types/callbackContext'

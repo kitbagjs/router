@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { getBeforeHooksFromRoutes } from '@/services/getRouteHooks'
 import { createRoute } from './createRoute'
-import { createResolvedRoute } from './createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { getHooks } from '@/types/hooks'
 
 test('given two ResolvedRoutes returns before timing hooks in correct order', () => {

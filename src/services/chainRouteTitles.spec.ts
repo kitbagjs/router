@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { createRoute } from '@/services/createRoute'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { component } from '@/utilities/testHelpers'
 
 test('setTitle returns its receiver and applies immediately', async () => {

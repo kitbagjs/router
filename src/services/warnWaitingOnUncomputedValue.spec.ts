@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { warnWaitingOnUncomputedValue } from '@/services/warnWaitingOnUncomputedValue'
 import { createRoute } from '@/services/createRoute'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import * as warnings from '@/utilities/warn'
 
 test('uncomputed dependency warnings use the shared warning utility', () => {

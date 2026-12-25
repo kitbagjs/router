@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { createRoute } from '@/services/createRoute'
-import { getMatchForUrl } from '@/services/getMatchesForUrl'
+import { getMatchForUrl } from '@/tests/routeResolution'
 import { component } from '@/utilities/testHelpers'
 
 test('given path WITHOUT params, returns match', () => {

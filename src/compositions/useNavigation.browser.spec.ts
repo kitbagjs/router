@@ -1,4 +1,4 @@
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { getDataKey } from '@/services/getDataKey'
 import { flushPromises, mount } from '@vue/test-utils'
 import { expect, test } from 'vitest'

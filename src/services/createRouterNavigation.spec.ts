@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { assert, expect, test, vi } from 'vitest'
 import { createRouterNavigation } from '@/services/createRouterNavigation'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { createRoute } from '@/services/createRoute'
 import { getComputations } from '@/services/getComputations'
 import { NavigationOptions } from '@/services/createNavigation'

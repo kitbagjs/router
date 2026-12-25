@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { assert, expect, test, vi } from 'vitest'
 import { createRoute } from '@/services/createRoute'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { getRouteData } from '@/services/getRouteData'
 import { NavigationAbandonedError } from '@/errors/navigationAbandonedError'
 import { component } from '@/utilities/testHelpers'

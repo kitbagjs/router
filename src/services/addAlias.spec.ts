@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { createRoute } from '@/services/createRoute'
-import { getMatchForUrl } from '@/services/getMatchesForUrl'
+import { getMatchForUrl } from '@/tests/routeResolution'
 import { createRouter } from '@/services/createRouter'
 import { withParams } from '@/services/withParams'
 import { DuplicateParamsError } from '@/errors/duplicateParamsError'

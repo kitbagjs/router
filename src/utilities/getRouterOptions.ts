@@ -10,7 +10,7 @@ const DEFAULT_VIEW_TRANSITION = false
 const DEFAULT_REJECTIONS = [] as const
 const DEFAULT_REMOVE_TRAILING_SLASHES = true
 const DEFAULT_REDIRECT_STATUS = 302
-const DEFAULT_STATUS = 200
+export const DEFAULT_STATUS = 200
 const DEFAULT_IS_GLOBAL_ROUTER = true
 
 type ResolvedRouterOptions = Required<Omit<RouterOptions, 'rejectStatus' | 'initialUrl' | 'base' | 'prefetch' | 'transformer'>> & {

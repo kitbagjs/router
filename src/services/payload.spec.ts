@@ -1,5 +1,5 @@
 import { createRoute } from './createRoute'
-import { createResolvedRoute } from './createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { getComputations } from './getComputations'
 import { createRouterNavigation } from './createRouterNavigation'
 import { expect, test, vi } from 'vitest'

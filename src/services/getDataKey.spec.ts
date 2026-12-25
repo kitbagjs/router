@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { getDataKey } from './getDataKey'
 import { createRoute } from '@/services/createRoute'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { createParam } from '@/services/createParam'
 import { withParams } from '@/services/withParams'
 

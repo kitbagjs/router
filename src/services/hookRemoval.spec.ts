@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { createRoute } from '@/services/createRoute'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { createRouterHooks } from '@/services/createRouterHooks'
 import { createRouteHooks } from '@/services/createRouteHooks'
 import { createHook } from '@/services/createHook'

@@ -4,7 +4,7 @@ import { BeforeEnterHook } from '@/types/hooks'
 import { ResolvedRoute } from '@/types/resolved'
 import { component } from '@/utilities/testHelpers'
 import { createRoute } from './createRoute'
-import { createResolvedRoute } from './createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 
 const { signal } = new AbortController()
 

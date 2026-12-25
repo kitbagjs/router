@@ -4,7 +4,7 @@ import { ref, watch, watchEffect } from 'vue'
 import { register } from 'view-transitions-mock'
 import { createViewTransitions, PendingViewTransition } from '@/services/createViewTransitions'
 import { createRoute } from '@/services/createRoute'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 
 beforeEach(() => {
   vi.spyOn(console, 'info').mockImplementation(() => {})

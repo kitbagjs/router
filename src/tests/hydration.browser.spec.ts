@@ -1,4 +1,4 @@
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { getDataKey } from '@/services/getDataKey'
 import { expect, onTestFinished, test, vi } from 'vitest'
 import { createRouter } from '@/services/createRouter'

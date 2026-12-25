@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { createRoute } from '@/services/createRoute'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { updateResolvedRoute } from '@/services/updateResolvedRoute'
 import { isResolvedRoute } from '@/types/resolved'
 import { component } from '@/utilities/testHelpers'

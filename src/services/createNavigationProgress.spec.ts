@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, test } from 'vitest'
 import { createNavigationProgress, NavigationProgress, NavigationProgressTracker } from '@/services/createNavigationProgress'
-import { createResolvedRoute } from '@/services/createResolvedRoute'
+import { createResolvedRoute } from '@/tests/routeResolution'
 import { routes } from '@/utilities/testHelpers'
 
 const to = createResolvedRoute(routes[0], { paramA: 'a' })
