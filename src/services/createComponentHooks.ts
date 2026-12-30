@@ -1,4 +1,4 @@
-import { InjectionKey, onUnmounted } from 'vue'
+import { InjectionKey, onActivated, onDeactivated, onUnmounted } from 'vue'
 import { createUseRouterDepth } from '@/compositions/useRouterDepth'
 import { createUseRouterHooks } from '@/compositions/useRouterHooks'
 import { AddBeforeUpdateHook, AddBeforeLeaveHook, AddAfterUpdateHook, AddAfterLeaveHook, ComponentHookRegistrationOptions, HookRemove } from '@/types/hooks'
@@ -24,8 +24,10 @@ export function createComponentHooks(routerKey: symbol): ComponentHooks<Routes, 
   function addHook(registration: ComponentHookRegistrationOptions): HookRemove {
     const depth = useRouterDepth()
     const hooks = useRouterHooks()
-    const remove = hooks.addComponentHook({ ...registration, depth: depth - 1 })
+    const { pause, resume, remove } = hooks.addComponentHook({ ...registration, depth: depth - 1 })
 
+    onDeactivated(pause)
+    onActivated(resume)
     onUnmounted(remove)
 
     return remove

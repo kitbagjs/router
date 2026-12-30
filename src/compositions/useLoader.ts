@@ -1,13 +1,15 @@
 import { ValueLocation } from '@/types/computation'
-import { computed, InjectionKey, onScopeDispose, shallowRef, toRaw } from 'vue'
+import { computed, InjectionKey, onScopeDispose, shallowRef, toRaw, watch } from 'vue'
+import { createUseView } from '@/compositions/useView'
 import { AnyLoader, isLoader, Loader } from '@/types/loader'
 import { UseLoader } from '@/types/useLoader'
 import { Router } from '@/types/router'
 import { isRouter } from '@/types/routerInternal'
+import { isRouterRoute } from '@/services/createRouterRoute'
+import { InvalidRouterRouteError } from '@/errors/invalidRouterRouteError'
 import { DataResult } from '@/services/createDataStore'
 import { createUseRouter } from '@/compositions/useRouter'
 import { useIsServerRendering } from '@/compositions/useIsServerRendering'
-import { createUseRouterNavigation } from '@/compositions/useRouterNavigation'
 import { getLoaderLocation } from '@/services/getLoaderLocation'
 import { RouteContext } from '@/types/routeContext'
 import { warnLoaderFallback } from '@/services/warnLoaderFallback'
@@ -24,9 +26,9 @@ export type UseLoaderFunction = <TData>(loader: Loader<TData, readonly RouteCont
 
 export function createUseLoader(routerKey: InjectionKey<Router>): UseLoaderFunction {
   const useRouter = createUseRouter(routerKey)
-  const useRouterNavigation = createUseRouterNavigation(routerKey)
   const useAwaitedLoader = createUseAwaitedLoader(routerKey)
   const useRouterDepth = createUseRouterDepth(routerKey)
+  const useView = createUseView(routerKey)
 
   function useLoader<TData>(loader: Loader<TData, readonly RouteContext[]>): UseLoader<Awaited<TData>>
   function useLoader(source: AnyLoader): UseLoader {
@@ -42,10 +44,14 @@ export function createUseLoader(routerKey: InjectionKey<Router>): UseLoaderFunct
       throw new TypeError('Expected a router created by createRouter')
     }
 
-    const navigation = useRouterNavigation()
+    const { route, navigation } = useView()
     const isServerRendering = useIsServerRendering()
-    const route: ResolvedRoute = router.route
     const depth = useRouterDepth()
+
+    if (!isRouterRoute(routerKey, route)) {
+      throw new InvalidRouterRouteError()
+    }
+
     const routeId = route.matches[depth - 1]?.id
     const isRouteActive = computed(() => {
       if (!routeId) {
@@ -92,7 +98,7 @@ export function createUseLoader(routerKey: InjectionKey<Router>): UseLoaderFunct
       }
 
       try {
-        const active = navigation.active.value
+        const active = navigation.value
 
         if (!active?.route) {
           return
@@ -123,8 +129,7 @@ export function createUseLoader(routerKey: InjectionKey<Router>): UseLoaderFunct
       }
     }
 
-    router.onAfterRouteEnter(selectLoader, { signal: controller.signal })
-    router.onAfterRouteUpdate(selectLoader, { signal: controller.signal })
+    watch(route.getResolvedRoute, selectLoader, { flush: 'sync' })
 
     onScopeDispose(() => {
       controller.abort()
@@ -146,7 +151,7 @@ export function createUseLoader(routerKey: InjectionKey<Router>): UseLoaderFunct
       }
 
       // Preserve the last result until the consumer selects the newly active store.
-      if (selection.value.store !== navigation.active.value?.store) {
+      if (selection.value.store !== navigation.value?.store) {
         return previous ?? { status: 'PENDING' }
       }
 

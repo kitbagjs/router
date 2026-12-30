@@ -242,16 +242,24 @@ export function createRouterHooks({ redirectStatus, onHookAdded }: RouterHooksOp
   }
 
   const addComponentHook: AddComponentHook = ({ lifecycle, depth, hook, signal }) => {
-    if (signal?.aborted) {
-      return () => {}
+    if (!signal?.aborted) {
+      onHookAdded?.(hook)
     }
 
-    onHookAdded?.(hook)
     const condition = getRouteHookCondition(lifecycle)
     const hooks = componentStore[lifecycle]
+    let active = true
+
+    function pause(): void {
+      active = false
+    }
+
+    function resume(): void {
+      active = true
+    }
 
     const wrapped = (to: ResolvedRoute | null, context: Parameters<ComponentHook>[1]): MaybePromise<void> => {
-      if (!condition(to, context.from, depth)) {
+      if (!active || !condition(to, context.from, depth)) {
         return
       }
 
@@ -260,7 +268,9 @@ export function createRouterHooks({ redirectStatus, onHookAdded }: RouterHooksOp
       return callback(to, context)
     }
 
-    return registerHook(hooks, wrapped, { signal })
+    const remove = registerHook(hooks, wrapped, { signal })
+
+    return { pause, resume, remove }
   }
 
   const addGlobalRouteHooks: AddGlobalHooks = (stores) => {

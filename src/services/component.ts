@@ -1,6 +1,6 @@
 /* eslint-disable vue/require-prop-types */
 /* eslint-disable vue/one-component-per-file */
-import { AsyncComponentLoader, Component, computed, FunctionalComponent, InjectionKey, defineComponent, h, ref, watch } from 'vue'
+import { AsyncComponentLoader, Component, computed, FunctionalComponent, InjectionKey, defineComponent, h, ref, toRef, watch } from 'vue'
 import { isPromise } from '@/utilities/promises'
 import { getRouteProps } from '@/services/getRouteProps'
 import { PropsResponse, PropsResult } from '@/utilities/props'
@@ -9,6 +9,8 @@ import { Router } from '@/types/router'
 import { useIsServerRendering } from '@/compositions/useIsServerRendering'
 import { useHasSuspenseBoundary } from '@/compositions/useHasSuspenseBoundary'
 import { createUseRouterSuspense } from '@/compositions/useRouterSuspense'
+import { provideViewRoute } from '@/compositions/useView'
+import type { Navigation } from '@/services/createNavigation'
 
 type Constructor = new (...args: any) => any
 
@@ -32,14 +34,19 @@ export function createComponentPropsWrapper(routerKey: InjectionKey<Router>, { i
 
   return defineComponent({
     name: 'PropsWrapper',
+    props: { viewNavigation: { required: true } },
     expose: [],
-    setup() {
-      const { active } = useRouterNavigation()
+    setup(input: { viewNavigation: Navigation }) {
+      const navigation = useRouterNavigation()
+      const active = toRef(input, 'viewNavigation')
+
+      provideViewRoute(routerKey, active)
+
       const isServerRendering = useIsServerRendering()
       const hasSuspenseBoundary = useHasSuspenseBoundary()
       const reportError = useRouterSuspense('props')
       const props = computed<PropsResponse | undefined>((previous) => {
-        if (!active.value?.route) {
+        if (!active.value.route) {
           return previous
         }
 
@@ -56,7 +63,7 @@ export function createComponentPropsWrapper(routerKey: InjectionKey<Router>, { i
       watch(props, async (props) => {
         const owner = active.value
         const result = await props
-        const current = active.value
+        const current = navigation.active.value
 
         if (current !== owner || result?.kind !== 'error') {
           return

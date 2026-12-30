@@ -34,7 +34,9 @@ function getComponentsForViews(routerKey: InjectionKey<Router>, id: string, view
   const components = Object.entries(views)
 
   if (components.length === 0) {
-    return { default: createRouterView(routerKey) }
+    const component = createRouterView(routerKey)
+
+    return { default: createComponentPropsWrapper(routerKey, { id, name: 'default', component }) }
   }
 
   return Object.fromEntries(

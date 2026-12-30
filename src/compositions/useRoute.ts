@@ -1,5 +1,5 @@
 import { InjectionKey, watch } from 'vue'
-import { createUseRouter } from '@/compositions/useRouter'
+import { createUseView } from '@/compositions/useView'
 import { UseRouteInvalidError } from '@/errors/useRouteInvalidError'
 import { IsRouteOptions, createIsRoute, RouteWithMatch } from '@/guards/routes'
 import { Router, RouterRouteName } from '@/types/router'
@@ -17,26 +17,27 @@ type UseRouteFunction<TRouter extends Router> = {
 
 export function createUseRoute<TRouter extends Router>(routerKey: InjectionKey<TRouter>): UseRouteFunction<TRouter>
 export function createUseRoute(routerKey: InjectionKey<Router>): (routeName?: string, options?: IsRouteOptions) => RouterRoute {
-  const useRouter = createUseRouter(routerKey)
+  const useView = createUseView(routerKey)
+
   const isRoute = createIsRoute(routerKey)
 
   return (routeName?: string, options?: IsRouteOptions): RouterRoute => {
-    const router = useRouter()
+    const { route } = useView()
 
     function checkRouteNameIsValid(): void {
       if (!routeName) {
         return
       }
 
-      const routeNameIsValid = isRoute(router.route, routeName, options)
+      const routeNameIsValid: boolean = isRoute(route, routeName, options)
 
       if (!routeNameIsValid) {
-        throw new UseRouteInvalidError(routeName, router.route.name)
+        throw new UseRouteInvalidError(routeName, route.name)
       }
     }
 
-    watch(router.route, checkRouteNameIsValid, { immediate: true, deep: true })
+    watch(route, checkRouteNameIsValid, { immediate: true, deep: true })
 
-    return router.route
+    return route
   }
 }
