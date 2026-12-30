@@ -241,7 +241,7 @@ export function createRouterHooks({ redirectStatus, onHookAdded }: RouterHooksOp
     }
   }
 
-  const addComponentHook: AddComponentHook = ({ lifecycle, depth, hook, signal }) => {
+  const addComponentHook: AddComponentHook = ({ lifecycle, depth, hook, signal, isActive }) => {
     if (signal?.aborted) {
       return () => {}
     }
@@ -251,7 +251,7 @@ export function createRouterHooks({ redirectStatus, onHookAdded }: RouterHooksOp
     const hooks = componentStore[lifecycle]
 
     const wrapped = (to: ResolvedRoute | null, context: Parameters<ComponentHook>[1]): MaybePromise<void> => {
-      if (!condition(to, context.from, depth)) {
+      if (isActive?.() === false || !condition(to, context.from, depth)) {
         return
       }
 

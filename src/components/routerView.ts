@@ -1,13 +1,12 @@
 import { createUseComponentsStore } from '@/compositions/useComponentsStore'
 import { createUseRejection } from '@/compositions/useRejection'
-import { createUseRoute } from '@/compositions/useRoute'
+import { createUseView } from '@/compositions/useView'
 import { createUseRouter } from '@/compositions/useRouter'
 import { createUseRouterDepth } from '@/compositions/useRouterDepth'
 import { RouterRejection } from '@/types/rejection'
 import { RouterRoute } from '@/types/routerRoute'
 import { Router } from '@/types/router'
-import { createUseRouterNavigation } from '@/compositions/useRouterNavigation'
-import { Component, computed, defineComponent, EmitsOptions, h, InjectionKey, onServerPrefetch, SetupContext, SlotsType, UnwrapRef, VNode } from 'vue'
+import { defineComponent, EmitsOptions, h, InjectionKey, onServerPrefetch, SetupContext, SlotsType, UnwrapRef, VNode } from 'vue'
 
 export type RouterViewProps = {
   name?: string,
@@ -16,7 +15,7 @@ export type RouterViewProps = {
 type RouterViewSlots = {
   default?: (props: {
     route: RouterRoute,
-    component: Component | null,
+    component: VNode | null,
     rejection: UnwrapRef<RouterRejection>,
   }) => VNode,
 }
@@ -24,20 +23,17 @@ type RouterViewSlots = {
 // Inferring the return type of the component is more accurate than defining it manually
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function createRouterView<TRouter extends Router>(routerKey: InjectionKey<TRouter>) {
-  const useRouterNavigation = createUseRouterNavigation(routerKey)
-  const useRoute = createUseRoute(routerKey)
+  const useView = createUseView(routerKey)
   const useRouter = createUseRouter(routerKey)
   const useRejection = createUseRejection(routerKey)
   const useRouterDepth = createUseRouterDepth(routerKey)
   const useComponentsStore = createUseComponentsStore(routerKey)
 
   return defineComponent((props: RouterViewProps, context: SetupContext<EmitsOptions, SlotsType<RouterViewSlots>>) => {
-    const route = useRoute()
+    const { route, navigation } = useView()
     const router = useRouter()
     const rejection = useRejection()
     const depth = useRouterDepth({ increment: true })
-    const navigation = useRouterNavigation()
-    const active = navigation.active
 
     onServerPrefetch(async () => {
       await router.start()
@@ -45,12 +41,12 @@ export function createRouterView<TRouter extends Router>(routerKey: InjectionKey
 
     const { getRouteComponents } = useComponentsStore()
 
-    const component = computed(() => {
+    function renderView(): VNode | null {
       if (!router.started.value) {
         return null
       }
 
-      const match = active.value?.route?.matches.at(depth)
+      const match = navigation.value?.route?.matches.at(depth)
 
       if (!match) {
         return null
@@ -58,26 +54,27 @@ export function createRouterView<TRouter extends Router>(routerKey: InjectionKey
 
       const name = props.name ?? 'default'
 
-      return getRouteComponents(match.id, match.views)[name]
-    })
+      const components = getRouteComponents(match.id, match.views)
+
+      if (!Object.hasOwn(components, name)) {
+        return null
+      }
+
+      return h(components[name], { viewNavigation: navigation.value })
+    }
 
     return () => {
+      const component = renderView()
+
       if (context.slots.default) {
         return context.slots.default({
           route,
-          component: component.value,
+          component,
           rejection: rejection.value,
         })
       }
 
-      if (!component.value) {
-        return null
-      }
-
-      // Don't use a key - let Vue handle component reuse/remounting naturally
-      // Components will remount when navigating to different routes,
-      // but will be reused when only params change on the same route
-      return h(component.value)
+      return component
     }
   }, {
     name: 'RouterView',

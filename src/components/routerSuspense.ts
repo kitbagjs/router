@@ -4,6 +4,7 @@ import { createUseRouter } from '@/compositions/useRouter'
 import { createUseRejection } from '@/compositions/useRejection'
 import { useIsServerRendering } from '@/compositions/useIsServerRendering'
 import { isRouterRoute } from '@/services/createRouterRoute'
+import { InvalidRouterRouteError } from '@/errors/invalidRouterRouteError'
 import { Router } from '@/types/router'
 import { getRouterSuspenseInjectionKey, RouterSuspenseContext } from '@/compositions/useRouterSuspense'
 
@@ -78,7 +79,7 @@ export function createRouterSuspense<TRouter extends Router>(routerKey: Injectio
       let active = true
 
       if (!isRouterRoute(routerKey, route)) {
-        throw new TypeError('Expected a router route for this router')
+        throw new InvalidRouterRouteError()
       }
 
       watch([() => route.getResolvedRoute(), rejection], () => {

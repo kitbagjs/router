@@ -94,6 +94,7 @@ export type ComponentHookRegistrationOptions = HookRegistrationOptions & (
 
 export type ComponentHookRegistration = ComponentHookRegistrationOptions & {
   depth: number,
+  isActive?: () => boolean,
 }
 
 /**

@@ -1,5 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { expect, test, vi } from 'vitest'
+import { h } from 'vue'
+import { createUseRouterNavigation } from '@/compositions/useRouterNavigation'
 import echo from '@/components/echo'
 import { createRoute } from '@/services/createRoute'
 import { createRouter } from '@/services/createRouter'
@@ -15,12 +17,22 @@ test('preserves the latest props when the owning route leaves', async () => {
 
   // Keep the wrapper mounted so unmounting cannot hide changes to its props during departure.
   const view = createComponentPropsWrapper(router.key, { id: first.id, name: 'default', component: echo })
-  const wrapper = mount(view, { global: { plugins: [router] } })
+  const useRouterNavigation = createUseRouterNavigation(router.key)
+  const wrapper = mount({
+    setup() {
+      const navigation = useRouterNavigation()
+
+      return () => h(view, { viewNavigation: navigation.active.value })
+    },
+  }, { global: { plugins: [router] } })
+
   await flushPromises()
+
   expect(wrapper.text()).toBe('first:1')
 
   await router.push('/first/2')
   await flushPromises()
+
   expect(wrapper.text()).toBe('first:2')
 
   await router.push('/second')
