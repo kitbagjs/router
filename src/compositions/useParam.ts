@@ -1,5 +1,5 @@
 import { computed, ComputedRef, InjectionKey } from 'vue'
-import { createUseRoute } from '@/compositions/useRoute'
+import { createUseView } from '@/compositions/useView'
 import { Param } from '@/types/param'
 import { Router } from '@/types/router'
 
@@ -9,10 +9,10 @@ type UseParam<T> = {
 }
 
 export function createUseParam<TRouter extends Router>(routerKey: InjectionKey<TRouter>): <T>(param: Param<T>) => UseParam<T> {
-  const useRoute = createUseRoute(routerKey)
+  const useView = createUseView(routerKey)
 
   return <T>(param: Param<T>): UseParam<T> => {
-    const route = useRoute()
+    const { route } = useView()
 
     return {
       value: computed(() => route.getParam(param)),

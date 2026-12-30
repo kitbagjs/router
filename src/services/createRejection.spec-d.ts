@@ -8,16 +8,40 @@ test('status is optional', () => {
   createRejection({ name: 'Unauthorized' })
 })
 
+test('route and rejection composables only accept names of their own kind', () => {
+  const denied = createRejection({ name: 'Denied' })
+  const home = createRoute({ name: 'home', path: '/' })
+  const router = createRouter([home], { rejections: [denied] })
+  const { useRoute, useRejection } = createRouterAssets(router)
+
+  const route = useRoute()
+  const rejection = useRejection()
+  const deniedRejection = useRejection('Denied')
+  const notFound = useRejection('NotFound')
+
+  expectTypeOf(route.kind).toEqualTypeOf<'route'>()
+  expectTypeOf(rejection.name).toEqualTypeOf<'Denied' | 'NotFound'>()
+  expectTypeOf(deniedRejection.name).toEqualTypeOf<'Denied'>()
+  expectTypeOf(notFound.source?.name).toEqualTypeOf<'home' | undefined>()
+
+  // @ts-expect-error a rejection is not a route name
+  useRoute('Denied')
+  // @ts-expect-error a route is not a rejection name
+  useRejection('home')
+  // @ts-expect-error rejection names always match exactly
+  useRejection('Denied', { exact: false })
+})
+
 test('current route and source narrow independently by kind and name', () => {
   const denied = createRejection({ name: 'Denied' })
   const users = createRoute({ name: 'users', path: '/users/[id]', context: [denied] })
   const home = createRoute({ name: 'home', path: '/' })
   const router = createRouter([users, home])
-  const { useRoute } = createRouterAssets(router)
-  const route = useRoute()
+  const { useRejection } = createRouterAssets(router)
+  const route = router.route
 
   expectTypeOf(route.name).toEqualTypeOf<'users' | 'home' | 'Denied' | 'NotFound'>()
-  const rejection = useRoute('Denied')
+  const rejection = useRejection('Denied')
   expectTypeOf(rejection.kind).toEqualTypeOf<'rejection'>()
   expectTypeOf(rejection.params).toEqualTypeOf<{}>()
 

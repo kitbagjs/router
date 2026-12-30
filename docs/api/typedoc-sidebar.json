@@ -74,6 +74,10 @@
         "link": "/api/errors/SsrOptionRequiredError.md"
       },
       {
+        "text": "UseRejectionInvalidError",
+        "link": "/api/errors/UseRejectionInvalidError.md"
+      },
+      {
         "text": "UseRouteInvalidError",
         "link": "/api/errors/UseRouteInvalidError.md"
       }
@@ -96,6 +100,10 @@
       {
         "text": "isRoute",
         "link": "/api/type-guards/isRoute.md"
+      },
+      {
+        "text": "isRejection",
+        "link": "/api/type-guards/isRejection.md"
       },
       {
         "text": "isResolvedRoute",

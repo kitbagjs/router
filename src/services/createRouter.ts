@@ -1,5 +1,5 @@
 import { createPath } from '@/services/history'
-import { App, computed, ref } from 'vue'
+import { App, ref } from 'vue'
 import { createRouterRoute } from '@/services/createRouterRoute'
 import { createIsExternal } from '@/services/createIsExternal'
 import { createActivityTracker } from '@/services/createActivityTracker'
@@ -41,7 +41,6 @@ import { getComponentsStoreKey } from '@/compositions/useComponentsStore'
 import { getRouterNavigationInjectionKey } from '@/compositions/useRouterNavigation'
 import { getViewTransitionKey } from '@/compositions/useViewTransition'
 import { ViewTransition } from '@/components/viewTransition'
-import { getRouterRejectionInjectionKey } from '@/compositions/useRejection'
 import { routerInjectionKey } from '@/keys'
 import { createRouterView } from '@/components/routerView'
 import { createRouterLink } from '@/components/routerLink'
@@ -576,16 +575,6 @@ export function createRouter<
     return navigate(route, href, { replace, state, traversal })
   }
 
-  const currentRejection = computed(() => {
-    const route = navigation.active.value?.route
-
-    if (isResolvedRejection(route)) {
-      return getRejectionByName(route.name) ?? null
-    }
-
-    return null
-  })
-
   const initialState = history.location.state ?? undefined
   const { host } = parseUrl(initialUrl)
   const isExternal = createIsExternal(host)
@@ -814,7 +803,6 @@ export function createRouter<
     app.component('RouterSuspense', routerSuspense)
     app.component('ViewTransition', ViewTransition)
     app.provide(getViewTransitionKey(routerKey), viewTransitions.viewTransition)
-    app.provide(getRouterRejectionInjectionKey(routerKey), currentRejection)
     app.provide(getRouterHooksKey(routerKey), hooks)
     app.provide(getRouterNavigationInjectionKey(routerKey), navigation)
     app.provide(getComponentsStoreKey(routerKey), componentsStore)

@@ -1,5 +1,5 @@
 import { computed, Ref, MaybeRefOrGetter, toValue, InjectionKey } from 'vue'
-import { createUseRoute } from './useRoute'
+import { createUseView } from './useView'
 import { Router } from '@/types/router'
 import { ParamOptions, ParamGetSetOptions } from '@/types/paramTypes'
 import { ExtractParamType } from '@/types/params'
@@ -23,10 +23,10 @@ type UseQueryValueFunction = {
 }
 
 export function createUseQueryValue<TRouter extends Router>(key: InjectionKey<TRouter>): UseQueryValueFunction {
-  const useRoute = createUseRoute(key)
+  const useView = createUseView(key)
 
   return (key: MaybeRefOrGetter<string>, param: ParamOptions = String): UseQueryValue<any> => {
-    const route = useRoute()
+    const { route } = useView()
 
     const value = computed({
       get() {

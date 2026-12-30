@@ -21,6 +21,7 @@
 - [PayloadValueError](errors/PayloadValueError.md)
 - [RouterNotInstalledError](errors/RouterNotInstalledError.md)
 - [SsrOptionRequiredError](errors/SsrOptionRequiredError.md)
+- [UseRejectionInvalidError](errors/UseRejectionInvalidError.md)
 - [UseRouteInvalidError](errors/UseRouteInvalidError.md)
 
 ## Interfaces
@@ -30,6 +31,7 @@
 ## Type Guards
 
 - [isRoute](type-guards/isRoute.md)
+- [isRejection](type-guards/isRejection.md)
 - [isResolvedRoute](type-guards/isResolvedRoute.md)
 - [isUrlString](type-guards/isUrlString.md)
 

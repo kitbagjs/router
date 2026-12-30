@@ -1,4 +1,4 @@
-import { Component, Ref } from 'vue'
+import { Component } from 'vue'
 import { CreatedRouteOptions, isRoute, Route, RouteInternal } from '@/types/route'
 import { ToRouteMatches } from '@/types/createRouteOptions'
 import { RouteWithMethods } from '@/types/routeWithMethods'
@@ -8,17 +8,12 @@ import { RouteContext } from '@/types/routeContext'
 import { PrefetchConfig } from '@/types/prefetch'
 import { NavigationBehavior } from '@/types/navigation'
 import { ViewTransitionConfig } from '@/types/viewTransition'
-import { Router } from '@/types/router'
-import { RouterReject } from '@/types/routerReject'
 
 export const BUILT_IN_REJECTIONS = {
   NotFound: 404,
 } as const
 
 export type BuiltInRejectionType = keyof typeof BUILT_IN_REJECTIONS
-
-export type RouterRejection<T extends Rejection = Rejection> = Ref<T | null>
-export type RouterRejections<TRouter extends Router> = TRouter['reject'] extends RouterReject<infer TRejections extends Rejection[]> ? TRejections[number] : never
 
 export function isRejection(value: unknown): value is Rejection & RouteInternal {
   return isRoute(value) && value.kind === 'rejection'

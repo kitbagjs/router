@@ -2,7 +2,7 @@
 import { defineComponent, h } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { assert, expect, onTestFinished, test, vi } from 'vitest'
-import { createRejection, createRoute, createRouter, createRouterAssets, RouterView, useRoute } from '@/main'
+import { createRejection, createRoute, createRouter, createRouterAssets, RouterView, useRejection } from '@/main'
 
 test('a rejection owns the destination and preserves the attempted route only as source', async () => {
   const leave = vi.fn()
@@ -13,7 +13,7 @@ test('a rejection owns the destination and preserves the attempted route only as
     status: 403,
     component: defineComponent({
       setup() {
-        const route = useRoute()
+        const route = useRejection()
         return () => h('p', `${route.name}: ${route.href}`)
       },
     }),
@@ -142,7 +142,7 @@ test('query updates and refresh retry the adopted URL', async () => {
   expect(router.route.name).toBe('home')
 })
 
-test('named useRoute reads the rejection and synchronous initial resolution does not start loaders', async () => {
+test('named useRejection reads the rejection and synchronous initial resolution does not start loaders', async () => {
   const load = vi.fn(() => 'loaded')
   const home = createRoute({ name: 'home', path: '/home' }).addLoader(load)
   const denied = createRejection({ name: 'Denied' })
@@ -152,10 +152,10 @@ test('named useRoute reads the rejection and synchronous initial resolution does
   expect(load).not.toHaveBeenCalled()
   await router.start()
   await router.reject('Denied')
-  const { useRoute } = createRouterAssets(router)
+  const { useRejection } = createRouterAssets(router)
   const wrapper = mount(defineComponent({
     setup() {
-      const route = useRoute('Denied')
+      const route = useRejection('Denied')
       return () => h('p', route.name)
     },
   }), { global: { plugins: [router] } })

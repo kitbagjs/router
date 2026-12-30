@@ -97,14 +97,12 @@ function maybeAuthNeeded() {
 
 ### Get Rejection
 
-Though it's uncommon, your rejection components could access to the current rejection with `useRejection` if you need it.
+Use [`useRejection`](/composables/useRejection), the hook version of [`isRejection`](/api/type-guards/isRejection), to get the current rejection in a rejection component.
 
 ```ts
 import { useRejection } from '@kitbag/router'
 
-const rejection = useRejection()
-
-const rejectionName = computed(() => rejection.value?.name)
+const rejection = useRejection('AuthNeeded')
 ```
 
 ## Title

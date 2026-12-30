@@ -1,7 +1,6 @@
 /* eslint-disable vue/one-component-per-file */
 import { defineComponent, h, InjectionKey, onErrorCaptured, onScopeDispose, PropType, provide, renderSlot, shallowRef, SlotsType, Suspense, VNode, watch } from 'vue'
 import { createUseRouter } from '@/compositions/useRouter'
-import { createUseRejection } from '@/compositions/useRejection'
 import { useIsServerRendering } from '@/compositions/useIsServerRendering'
 import { isRouterRoute } from '@/services/createRouterRoute'
 import { InvalidRouterRouteError } from '@/errors/invalidRouterRouteError'
@@ -27,7 +26,6 @@ type RouterSuspenseSlots = {
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function createRouterSuspense<TRouter extends Router>(routerKey: InjectionKey<TRouter>) {
   const useRouter = createUseRouter(routerKey)
-  const useRejection = createUseRejection(routerKey)
   const key = getRouterSuspenseInjectionKey(routerKey)
   const Content = defineComponent({
     name: 'RouterSuspenseContent',
@@ -73,7 +71,6 @@ export function createRouterSuspense<TRouter extends Router>(routerKey: Injectio
     setup(props, { attrs, slots }) {
       const router = useRouter()
       const route = router.route
-      const rejection = useRejection()
       const isServerRendering = useIsServerRendering()
       const failure = shallowRef<{ error: unknown }>()
       let active = true
@@ -82,7 +79,7 @@ export function createRouterSuspense<TRouter extends Router>(routerKey: Injectio
         throw new InvalidRouterRouteError()
       }
 
-      watch([() => route.getResolvedRoute(), rejection], () => {
+      watch(() => route.getResolvedRoute(), () => {
         failure.value = undefined
       }, { flush: 'sync' })
 

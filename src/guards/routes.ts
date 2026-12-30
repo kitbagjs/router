@@ -1,10 +1,29 @@
 import { isRouterRoute } from '@/services/createRouterRoute'
+import { isResolvedRoute, ResolvedRoute } from '@/types/resolved'
 import type { RouterRoute } from '@/types/routerRoute'
 import { Router, RouterRouteName } from '@/types/router'
 import { InjectionKey } from 'vue'
 
 export type IsRouteOptions = {
   exact?: boolean,
+}
+
+type RejectionRoute<TRoute = RouterRoute | ResolvedRoute> = Extract<TRoute, { kind: 'rejection' }>
+
+type IsRejectionFunction<TRouter extends Router> = {
+  <TRoute extends RouterRoute | ResolvedRoute>(route: TRoute): route is RejectionRoute<TRoute>,
+  (route: unknown): route is RejectionRoute,
+  <TName extends RejectionRoute<TRouter['route']>['name']>(route: unknown, name: TName): route is RejectionRoute & { name: TName },
+}
+
+export function createIsRejection<TRouter extends Router>(routerKey: InjectionKey<TRouter>): IsRejectionFunction<TRouter> {
+  return (route: unknown, name?: string): route is RejectionRoute => {
+    if (!isResolvedRoute(route) && !isRouterRoute(routerKey, route)) {
+      return false
+    }
+
+    return route.kind === 'rejection' && (name === undefined || route.name === name)
+  }
 }
 
 export type RouteWithMatch<

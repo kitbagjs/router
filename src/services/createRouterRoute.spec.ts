@@ -89,8 +89,6 @@ test('sending state, includes state in push options', () => {
     { state: { foo: 'foo' } },
   )
 
-  assert(routerRoute.kind === 'route')
-
   routerRoute.update('param', 123, { state: { bar: 'bar' } })
 
   expect(push).toHaveBeenCalledWith(

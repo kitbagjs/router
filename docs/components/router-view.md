@@ -34,9 +34,8 @@ const dashboard = createRoute({
 
 | Property | Type | Description |
 | --- | --- | --- |
-| route | [`ResolvedRoute`](/api/types/ResolvedRoute) | The resolved route object for the current route |
+| route | [`RouterRoute`](/api/types/RouterRoute) | The current route or rejection |
 | component | `VNode \| null` | The component to render |
-| rejection | `RouterRejection` | The rejection object for the current route |
 
 ## Transitions
 
