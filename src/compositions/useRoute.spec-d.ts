@@ -29,10 +29,10 @@ const routes = [parentA, childA, parentB] as const
 const { key } = createRouter(routes)
 const useRoute = createUseRoute(key)
 
-test('without arguments returns full route union', () => {
+test('without arguments returns only ordinary routes', () => {
   const route = useRoute()
 
-  expectTypeOf<typeof route.name>().toEqualTypeOf<'parentA' | 'childA' | 'parentB' | 'NotFound'>()
+  expectTypeOf<typeof route.name>().toEqualTypeOf<'parentA' | 'childA' | 'parentB'>()
 })
 
 describe('with exact', () => {
@@ -121,7 +121,7 @@ test('siblings are not matched when an unnamed parent is present', () => {
 
   const anyRoute = useRoute()
 
-  expectTypeOf<typeof anyRoute.name>().toEqualTypeOf<'childA' | 'childB' | 'grandChild' | 'NotFound'>()
+  expectTypeOf<typeof anyRoute.name>().toEqualTypeOf<'childA' | 'childB' | 'grandChild'>()
 
   const childARoute = useRoute('childA')
 

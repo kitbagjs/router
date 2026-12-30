@@ -6,7 +6,7 @@ import helloWorld from '@/components/helloWorld'
 import { createRoute } from '@/services/createRoute'
 import { createRouter } from '@/services/createRouter'
 import { component, routes } from '@/utilities/testHelpers'
-import { RouterLink } from '@/main'
+import { isRejection, RouterLink } from '@/main'
 import { createRejection } from '@/services/createRejection'
 
 test('renders component for initial route', async () => {
@@ -651,9 +651,11 @@ test('Renders correct component when using default slot', async () => {
   await router.start()
 
   const wrapper = mount({
+    setup: () => ({ isRejection }),
     template: `
       <router-view>
-        <template #default="{ component }">
+        <template #default="{ component, route }">
+          <span v-if="isRejection(route)">{{ route.status }}</span>
           <transition name="fade">
             <component :is="component" />
           </transition>
@@ -676,7 +678,9 @@ test('Renders correct component when using default slot', async () => {
 
   await flushPromises()
 
-  expect(wrapper.text()).toBe('My Rejection')
+  expect(wrapper.get('span').text()).toBe('404')
+
+  expect(wrapper.text()).toContain('My Rejection')
 })
 
 test('Renders the rejection component when the rejection is not registered on the router', async () => {
