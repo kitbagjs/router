@@ -4,7 +4,8 @@ import { createUseRouter } from '@/compositions/useRouter'
 import { createUseRouterDepth } from '@/compositions/useRouterDepth'
 import { RouterRoute } from '@/types/routerRoute'
 import { Router } from '@/types/router'
-import { defineComponent, EmitsOptions, h, InjectionKey, onServerPrefetch, SetupContext, SlotsType, VNode } from 'vue'
+import { getRouterSuspenseInjectionKey } from '@/compositions/useRouterSuspense'
+import { defineComponent, EmitsOptions, h, inject, InjectionKey, onMounted, onServerPrefetch, SetupContext, SlotsType, VNode } from 'vue'
 
 export type RouterViewProps = {
   name?: string,
@@ -29,6 +30,15 @@ export function createRouterView<TRouter extends Router>(routerKey: InjectionKey
     const { route, navigation } = useView()
     const router = useRouter()
     const depth = useRouterDepth({ increment: true })
+    const boundary = inject(getRouterSuspenseInjectionKey(routerKey), null)
+
+    let mounted = false
+
+    if (boundary) {
+      onMounted(() => {
+        mounted = true
+      })
+    }
 
     onServerPrefetch(async () => {
       await router.start()
@@ -36,7 +46,7 @@ export function createRouterView<TRouter extends Router>(routerKey: InjectionKey
 
     const { getRouteComponents } = useComponentsStore()
 
-    function renderView(): VNode | null {
+    function renderView(attrs?: SetupContext['attrs']): VNode | null {
       if (!router.started.value) {
         return null
       }
@@ -55,10 +65,14 @@ export function createRouterView<TRouter extends Router>(routerKey: InjectionKey
         return null
       }
 
-      return h(components[name], { viewNavigation: navigation.value })
+      return h(components[name], { ...attrs, viewNavigation: navigation.value })
     }
 
     return () => {
+      if (boundary && !context.slots.default) {
+        return boundary.suspend(renderView(context.attrs), mounted)
+      }
+
       const component = renderView()
 
       if (context.slots.default) {

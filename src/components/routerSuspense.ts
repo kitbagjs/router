@@ -1,5 +1,5 @@
 /* eslint-disable vue/one-component-per-file */
-import { defineComponent, h, InjectionKey, onErrorCaptured, onScopeDispose, PropType, provide, renderSlot, shallowRef, SlotsType, Suspense, VNode, watch } from 'vue'
+import { createCommentVNode, defineComponent, h, inject, InjectionKey, onErrorCaptured, onScopeDispose, PropType, provide, renderSlot, shallowRef, SlotsType, Suspense, SuspenseProps, VNode, watch } from 'vue'
 import { createUseRouter } from '@/compositions/useRouter'
 import { useIsServerRendering } from '@/compositions/useIsServerRendering'
 import { isRouterRoute } from '@/services/createRouterRoute'
@@ -87,7 +87,31 @@ export function createRouterSuspense<TRouter extends Router>(routerKey: Injectio
         active = false
       })
 
+      const parent = inject(key, null)
+
+      const ViewFallback = defineComponent({
+        name: 'RouterViewFallback',
+        setup() {
+          provide(key, parent)
+
+          return () => renderSlot(slots, 'fallback')
+        },
+      })
+
       const context: RouterSuspenseContext = {
+        suspend(component, mounted) {
+          // The parent Suspense owns the initial fallback and events, including nested views.
+          const { timeout, onPending, onResolve, onFallback } = attrs as SuspenseProps
+
+          return h(Suspense, {
+            suspensible: true,
+            timeout,
+            ...mounted && { onPending, onResolve, onFallback },
+          }, {
+            default: () => component ?? createCommentVNode(),
+            fallback: mounted && slots.fallback ? () => h(ViewFallback) : undefined,
+          })
+        },
         reportError(error, kind) {
           if (!active || isServerRendering) {
             return false
@@ -104,9 +128,16 @@ export function createRouterSuspense<TRouter extends Router>(routerKey: Injectio
           failure.value ??= { error }
           return true
         },
-        captureError(error) {
+        captureError(error, source) {
           if (!active || isServerRendering || failure.value) {
             return
+          }
+
+          // A view's fallback is inside Content but its errors belong to the parent.
+          for (let instance = source; instance; instance = instance.$parent) {
+            if (instance.$.type === ViewFallback) {
+              return
+            }
           }
 
           const shouldCatch = typeof props.catch === 'function' ? props.catch(error) : props.catch

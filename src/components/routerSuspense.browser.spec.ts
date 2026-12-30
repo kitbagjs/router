@@ -2,7 +2,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { expect, test, vi } from 'vitest'
 import { Component, defineComponent, h, VNode } from 'vue'
-import { createRoute, createRouter, createRouterAssets, RouterSuspense } from '@/main'
+import { createRoute, createRouter, createRouterAssets, RouterSuspense, RouterView } from '@/main'
 
 function createRenderErrorComponent(error: unknown = new Error('failed')): Component {
   return defineComponent({
@@ -34,6 +34,113 @@ test('renders the fallback slot until async setup resolves', async () => {
   pending.resolve()
   await flushPromises()
   expect(wrapper.text()).toBe('ready')
+})
+
+test.each([
+  { timeout: undefined, text: 'home', events: ['pending'] },
+  { timeout: 0, text: 'loading', events: ['pending', 'fallback'] },
+])('suspends a changed child view without remounting the layout with timeout $timeout', async ({ timeout, text, events }) => {
+  const initial = Promise.withResolvers<void>()
+  const pending = Promise.withResolvers<void>()
+  const emitted: string[] = []
+  const setup = vi.fn(() => () => h('main', [h(RouterView, { class: 'page' })]))
+  const parent = createRoute({ name: 'layout', path: '/layout' }).addView({ setup })
+  const home = createRoute({ name: 'home', parent, path: '/home' }).addView({
+    async setup() {
+      await initial.promise
+
+      return () => h('p', 'home')
+    },
+  })
+  const next = createRoute({ name: 'next', parent, path: '/next' }).addView({
+    async setup() {
+      await pending.promise
+
+      return () => h('p', 'next')
+    },
+  })
+  const router = createRouter([home, next], { initialUrl: '/layout/home' })
+  await router.start()
+
+  const wrapper = mount(RouterSuspense, {
+    attrs: {
+      timeout,
+      onPending: () => emitted.push('pending'),
+      onFallback: () => emitted.push('fallback'),
+      onResolve: () => emitted.push('resolve'),
+    },
+    slots: { default: () => h(RouterView), fallback: () => h('p', 'loading') },
+    global: { plugins: [router] },
+  })
+
+  expect(wrapper.text()).toBe('loading')
+
+  initial.resolve()
+  await flushPromises()
+
+  expect(wrapper.get('main .page').text()).toBe('home')
+
+  expect(emitted).toEqual(['pending', 'fallback', 'resolve'])
+
+  emitted.length = 0
+  await router.push('/layout/next')
+  await flushPromises()
+
+  expect(wrapper.get('main').text()).toBe(text)
+
+  expect(emitted).toEqual(events)
+
+  pending.resolve()
+  await flushPromises()
+
+  expect(wrapper.get('main .page').text()).toBe('next')
+
+  expect(emitted).toEqual([...events, 'resolve'])
+
+  expect(setup).toHaveBeenCalledOnce()
+
+  wrapper.unmount()
+})
+
+test('forwards a replacement fallback failure to the parent and recovers on navigation', async () => {
+  const pending = Promise.withResolvers<void>()
+  const fallback = createRenderErrorComponent()
+  const home = createRoute({ name: 'home', path: '/' }).addView({ template: 'home' })
+  const next = createRoute({ name: 'next', path: '/next' }).addView({
+    async setup() {
+      await pending.promise
+
+      return () => h('p', 'next')
+    },
+  })
+  const router = createRouter([home, next], { initialUrl: '/' })
+  await router.start()
+
+  const wrapper = mount(RouterSuspense, {
+    props: { catch: true },
+    slots: {
+      default: () => h(RouterSuspense, { catch: true, timeout: 0 }, {
+        default: () => h(RouterView),
+        fallback: () => h(fallback),
+        error: () => h('p', 'inner error'),
+      }),
+      error: () => h('p', 'outer error'),
+    },
+    global: { plugins: [router] },
+  })
+
+  await router.push('/next')
+  await flushPromises()
+
+  expect(wrapper.text()).toBe('outer error')
+
+  await router.push('/')
+  pending.resolve()
+  await flushPromises()
+
+  expect(wrapper.text()).toBe('home')
+
+  wrapper.unmount()
 })
 
 test('forwards component errors to the app error handler by default', async () => {
