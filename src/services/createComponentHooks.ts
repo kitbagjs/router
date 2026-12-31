@@ -19,18 +19,10 @@ export function createComponentHooks(routerKey: symbol): ComponentHooks<Router> 
   function addHook(registration: ComponentHookRegistrationOptions): HookRemove {
     const depth = useRouterDepth()
     const hooks = useRouterHooks()
-    let active = true
+    const { pause, resume, remove } = hooks.addComponentHook({ ...registration, depth: depth - 1 })
 
-    onDeactivated(() => {
-      active = false
-    })
-
-    onActivated(() => {
-      active = true
-    })
-
-    const remove = hooks.addComponentHook({ ...registration, depth: depth - 1, isActive: () => active })
-
+    onDeactivated(pause)
+    onActivated(resume)
     onUnmounted(remove)
 
     return remove

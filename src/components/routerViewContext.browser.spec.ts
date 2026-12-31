@@ -1,7 +1,7 @@
 import { mount, flushPromises } from '@vue/test-utils'
 import { onActivated, onDeactivated, watch } from 'vue'
 import { expect, test, vi } from 'vitest'
-import { createParam, createRoute, createRouter, onBeforeRouteLeave, RouterView, useLoader, useParam, useQueryValue, useRoute, useRouter, withParams } from '@/main'
+import { createHook, createParam, createRoute, createRouter, onBeforeRouteLeave, RouterView, useLoader, useParam, useQueryValue, useRoute, useRouter, withParams } from '@/main'
 
 const slot = '<KeepAlive><component :is="params.component" /></KeepAlive>'
 
@@ -166,6 +166,52 @@ test('a cached view does not receive another view’s leave hook', async () => {
   await router.push('/about')
 
   expect(leave).toHaveBeenCalledTimes(2)
+
+  wrapper.unmount()
+})
+
+test('reactivating a cached view keeps hook order and respects permanent removals', async () => {
+  const calls: string[] = []
+  const controller = new AbortController()
+  let removeHook: (() => void) | undefined
+
+  function record(name: string): () => void {
+    return () => {
+      calls.push(name)
+    }
+  }
+
+  const reusable = createHook({ hook: record('first') })
+
+  const home = createRoute({ name: 'home', path: '/' }).addView({
+    template: 'Home',
+    setup() {
+      onBeforeRouteLeave(reusable)
+      onBeforeRouteLeave((_to, { remove }) => {
+        calls.push('once')
+        remove()
+      })
+      removeHook = onBeforeRouteLeave(record('removed'))
+      onBeforeRouteLeave(record('aborted'), { signal: controller.signal })
+      onBeforeRouteLeave(record('last'))
+    },
+  })
+  const about = createRoute({ name: 'about', path: '/about' }).addView({ template: 'About' })
+  const router = createRouter([home, about], { initialUrl: '/' })
+  const wrapper = mount(RouterView, { global: { plugins: [router] }, slots: { default: slot } })
+
+  await router.start()
+  await router.push('/about')
+
+  expect(calls).toEqual(['first', 'once', 'removed', 'aborted', 'last'])
+
+  calls.length = 0
+  removeHook?.()
+  controller.abort()
+  await router.push('/')
+  await router.push('/about')
+
+  expect(calls).toEqual(['first', 'last'])
 
   wrapper.unmount()
 })

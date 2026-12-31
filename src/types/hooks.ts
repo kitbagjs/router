@@ -95,13 +95,16 @@ export type ComponentHookRegistrationOptions = HookRegistrationOptions & (
 
 export type ComponentHookRegistration = ComponentHookRegistrationOptions & {
   depth: number,
-  isActive?: () => boolean,
 }
 
 /**
  * Function to add a component route hook with depth-based condition checking.
  */
-export type AddComponentHook = (registration: ComponentHookRegistration) => HookRemove
+export type AddComponentHook = (registration: ComponentHookRegistration) => {
+  pause: () => void,
+  resume: () => void,
+  remove: HookRemove,
+}
 
 export type AddGlobalHooks = (hooks: Hooks[]) => void
 
