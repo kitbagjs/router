@@ -1,6 +1,6 @@
 # Errors: UseRouteInvalidError
 
-An error thrown when there is a mismatch between an expected route and the one actually used.
+Thrown when the current route does not match what `useRoute` expects.
 
 ## Extends
 
@@ -11,18 +11,15 @@ An error thrown when there is a mismatch between an expected route and the one a
 ### Constructor
 
 ```ts
-new UseRouteInvalidError(routeName, actualRouteName): UseRouteInvalidError;
+new UseRouteInvalidError(expected, actual): UseRouteInvalidError;
 ```
-
-Constructs a new UseRouteInvalidError instance with a message that specifies both the given and expected route names.
-This detailed error message aids in quickly identifying and resolving mismatches in route usage.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `routeName` | `string` | The route name that was incorrectly used. |
-| `actualRouteName` | `string` | The expected route name that should have been used. |
+| `expected` | `string` | The expected name or kind. |
+| `actual` | `string` | The current name or kind. |
 
 #### Returns
 

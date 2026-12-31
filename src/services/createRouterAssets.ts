@@ -21,7 +21,7 @@ import { createUseRejection } from '@/compositions/useRejection'
 import { createUseRoute } from '@/compositions/useRoute'
 import { createUseRouter } from '@/compositions/useRouter'
 import { createUseViewTransition } from '@/compositions/useViewTransition'
-import { createIsRoute } from '@/guards/routes'
+import { createIsRejection, createIsRoute } from '@/guards/routes'
 import { AddBeforeLeaveHook, AddBeforeUpdateHook, AddAfterLeaveHook, AddAfterUpdateHook } from '@/types/hooks'
 
 export type RouterAssets<TRouter extends Router> = {
@@ -85,6 +85,12 @@ export type RouterAssets<TRouter extends Router> = {
    * @group Guards
    */
   isRoute: ReturnType<typeof createIsRoute<TRouter>>,
+
+  /**
+   * Checks for a rejection, optionally matching its exact name.
+   * @group Guards
+   */
+  isRejection: ReturnType<typeof createIsRejection<TRouter>>,
 
   /**
    * A component to render the current route's component.
@@ -162,26 +168,24 @@ export type RouterAssets<TRouter extends Router> = {
   useParam: ReturnType<typeof createUseParam<TRouter>>,
 
   /**
-   * A composition to access the rejection from the router.
+   * The hook version of [`isRejection`](/api/type-guards/isRejection). Returns the current rejection instead of a boolean.
+   * The rejection is checked at setup and whenever the view’s route changes.
    *
-   * @returns The rejection from the router.
+   * @param routeName - Optional rejection name. The name must match exactly.
+   * @returns The reactive rejection, narrowed by name if provided.
+   * @throws {UseRejectionInvalidError} If a regular route is active or the name does not match.
    * @group Compositions
    */
   useRejection: ReturnType<typeof createUseRejection<TRouter>>,
 
   /**
-   * A composition to access the current route or verify a specific route name within a Vue component.
-   * This function provides two overloads:
-   * 1. When called without arguments, it returns the current route from the router without types.
-   * 2. When called with a route name, it checks if the current active route includes the specified route name.
+   * The hook version of [`isRoute`](/api/type-guards/isRoute). Returns the current route instead of a boolean.
+   * The route is checked at setup and whenever the view’s route changes.
    *
-   * The function also sets up a reactive watcher on the route object from the router to continually check the validity of the route name
-   * if provided, throwing an error if the validation fails at any point during the component's lifecycle.
-   *
-   * @template TRouteName - A string type that should match route name of `RouterRouteName<TRouter>`, ensuring the route name exists.
-   * @param routeName - Optional. The name of the route to validate against the current active routes.
-   * @returns The current router route. If a route name is provided, it validates the route name first.
-   * @throws {UseRouteInvalidError} Throws an error if the provided route name is not valid or does not match the current route.
+   * @param routeName - Optional route name. Parent routes match by default.
+   * @param options - Set `exact` to `true` to match only the current route.
+   * @returns The reactive route, narrowed by name if provided.
+   * @throws {UseRouteInvalidError} If a rejection is active or the name does not match.
    * @group Compositions
    */
   useRoute: ReturnType<typeof createUseRoute<TRouter>>,
@@ -219,6 +223,8 @@ export function createRouterAssets<TRouter extends Router>(routerOrRouterKey: TR
 
   const isRoute = createIsRoute(routerKey)
 
+  const isRejection = createIsRejection(routerKey)
+
   const RouterView = createRouterView(routerKey)
   const RouterLink = createRouterLink(routerKey)
   const RouterProgress = createRouterProgress(routerKey)
@@ -243,6 +249,7 @@ export function createRouterAssets<TRouter extends Router>(routerOrRouterKey: TR
     onAfterRouteLeave,
     onAfterRouteUpdate,
     isRoute,
+    isRejection,
     RouterView,
     RouterLink,
     ViewTransition,

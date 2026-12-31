@@ -84,6 +84,7 @@ export default defineConfig({
             { text: 'useNavigation', link: '/composables/useNavigation' },
             { text: 'useParam', link: '/composables/useParam' },
             { text: 'useQueryValue', link: '/composables/useQueryValue' },
+            { text: 'useRejection', link: '/composables/useRejection' },
             { text: 'useRoute', link: '/composables/useRoute' },
             { text: 'useRouter', link: '/composables/useRouter' },
             { text: 'useViewTransition', link: '/composables/useViewTransition' },

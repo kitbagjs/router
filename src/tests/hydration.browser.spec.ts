@@ -9,7 +9,7 @@ import { createRejection } from '@/services/createRejection'
 import { z } from 'zod'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import { useLoader } from '@/main'
+import { createRouterAssets } from '@/main'
 
 function getServerKey(): string {
   const route = createResolvedRoute(createRoute({ name: 'home', path: '/' }))
@@ -250,11 +250,13 @@ test.each([
 
   await client.start()
 
+  const { useLoader, useRoute } = createRouterAssets(client)
+
   const wrapper = mount(defineComponent({
     setup() {
-      assert(client.route.kind === 'route')
+      const route = useRoute()
 
-      const { data } = useLoader(client.route.loaders.default)
+      const { data } = useLoader(route.loaders.default)
 
       return () => h('p', data.value)
     },

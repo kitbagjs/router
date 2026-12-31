@@ -1,12 +1,10 @@
 import { createUseComponentsStore } from '@/compositions/useComponentsStore'
-import { createUseRejection } from '@/compositions/useRejection'
 import { createUseView } from '@/compositions/useView'
 import { createUseRouter } from '@/compositions/useRouter'
 import { createUseRouterDepth } from '@/compositions/useRouterDepth'
-import { RouterRejection } from '@/types/rejection'
 import { RouterRoute } from '@/types/routerRoute'
 import { Router } from '@/types/router'
-import { defineComponent, EmitsOptions, h, InjectionKey, onServerPrefetch, SetupContext, SlotsType, UnwrapRef, VNode } from 'vue'
+import { defineComponent, EmitsOptions, h, InjectionKey, onServerPrefetch, SetupContext, SlotsType, VNode } from 'vue'
 
 export type RouterViewProps = {
   name?: string,
@@ -16,7 +14,6 @@ type RouterViewSlots = {
   default?: (props: {
     route: RouterRoute,
     component: VNode | null,
-    rejection: UnwrapRef<RouterRejection>,
   }) => VNode,
 }
 
@@ -25,14 +22,12 @@ type RouterViewSlots = {
 export function createRouterView<TRouter extends Router>(routerKey: InjectionKey<TRouter>) {
   const useView = createUseView(routerKey)
   const useRouter = createUseRouter(routerKey)
-  const useRejection = createUseRejection(routerKey)
   const useRouterDepth = createUseRouterDepth(routerKey)
   const useComponentsStore = createUseComponentsStore(routerKey)
 
   return defineComponent((props: RouterViewProps, context: SetupContext<EmitsOptions, SlotsType<RouterViewSlots>>) => {
     const { route, navigation } = useView()
     const router = useRouter()
-    const rejection = useRejection()
     const depth = useRouterDepth({ increment: true })
 
     onServerPrefetch(async () => {
@@ -70,7 +65,6 @@ export function createRouterView<TRouter extends Router>(routerKey: InjectionKey
         return context.slots.default({
           route,
           component,
-          rejection: rejection.value,
         })
       }
 
