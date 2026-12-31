@@ -1,9 +1,15 @@
 import { Component, Ref } from 'vue'
-import { Route } from '@/types/route'
+import { CreatedRouteOptions, isRoute, Route, RouteInternal } from '@/types/route'
+import { ToRouteMatches } from '@/types/createRouteOptions'
+import { RouteWithMethods } from '@/types/routeWithMethods'
+import { Url } from '@/types/url'
+import { RouteMeta } from '@/types/register'
+import { RouteContext } from '@/types/routeContext'
+import { PrefetchConfig } from '@/types/prefetch'
+import { NavigationBehavior } from '@/types/navigation'
+import { ViewTransitionConfig } from '@/types/viewTransition'
 import { Router } from '@/types/router'
 import { RouterReject } from '@/types/routerReject'
-import { Hooks } from '@/models/hooks'
-import { GetTitleCallback } from '@/types/routeTitle'
 
 export const BUILT_IN_REJECTIONS = {
   NotFound: 404,
@@ -14,16 +20,8 @@ export type BuiltInRejectionType = keyof typeof BUILT_IN_REJECTIONS
 export type RouterRejection<T extends Rejection = Rejection> = Ref<T | null>
 export type RouterRejections<TRouter extends Router> = TRouter['reject'] extends RouterReject<infer TRejections extends Rejection[]> ? TRejections[number] : never
 
-export const IS_REJECTION_SYMBOL = Symbol('IS_REJECTION_SYMBOL')
-
-export function isRejection(value: unknown): value is Rejection & RejectionInternal {
-  return typeof value === 'object' && value !== null && IS_REJECTION_SYMBOL in value
-}
-
-export type RejectionInternal = {
-  [IS_REJECTION_SYMBOL]: true,
-  route: Route,
-  hooks: Hooks[],
+export function isRejection(value: unknown): value is Rejection & RouteInternal {
+  return isRoute(value) && value.kind === 'rejection'
 }
 
 /**
@@ -38,7 +36,31 @@ export type RejectionNameOptions<TName extends string = string> = { name: TName 
   type: TName,
 }
 
-export type RejectionOptions<TName extends string = string> = RejectionNameOptions<TName> & {
+export type RejectionIdentity<TName extends string = string> = {
+  name: TName,
+  /**
+   * @deprecated Use name instead.
+   */
+  type: TName,
+}
+
+/**
+ * Rejections don't have a URL. Generic options skip excess property checks, so these keys are declared as never.
+ */
+type RejectionUrlOptions = {
+  parent?: never,
+  host?: never,
+  path?: never,
+  query?: never,
+  hash?: never,
+}
+
+export type RejectionOptions<TName extends string = string> = RejectionNameOptions<TName> & RejectionUrlOptions & {
+  meta?: RouteMeta,
+  context?: RouteContext[],
+  prefetch?: PrefetchConfig,
+  navigation?: NavigationBehavior,
+  viewTransition?: ViewTransitionConfig,
   /**
    * The component rendered while this rejection is in effect.
    */
@@ -51,19 +73,18 @@ export type RejectionOptions<TName extends string = string> = RejectionNameOptio
   status?: number,
 }
 
-export type Rejection<TName extends string = string> = {
+export type Rejection<TName extends string = string> = Route<Url<{}>> & RejectionIdentity<TName> & {
   kind: 'rejection',
-  name: TName,
-  /**
-   * @deprecated Use name instead.
-   */
-  type: TName,
   status?: number,
-  /**
-   * Returns the title of the rejection from its `setTitle` callback.
-   */
-  getTitle: GetTitleCallback,
 }
+
+export type DefaultNotFound = RejectionWithMethods<{ name: 'NotFound', status: 404 }>
+
+export type RejectionWithMethods<TOptions extends RejectionOptions> = ToRouteMatches<TOptions & { name: RejectionNameOf<TOptions> }> extends [infer TMatch extends CreatedRouteOptions]
+  ? RouteWithMethods<Url<{}>, [TMatch & { kind: 'rejection' }]>
+  : never
+
+type RejectionNameOf<TOptions extends RejectionOptions> = TOptions extends RejectionNameOptions<infer TName> ? TName : never
 
 export type RejectionType<TRejections extends Rejections | undefined> = unknown extends TRejections
   ? never

@@ -1,6 +1,6 @@
 /* eslint-disable vue/one-component-per-file */
 import { flushPromises, mount } from '@vue/test-utils'
-import { expect, test, vi } from 'vitest'
+import { assert, expect, test, vi } from 'vitest'
 import { Component, defineComponent, h, Suspense } from 'vue'
 import { createLoader, createRejection, createRoute, createRouter, RouterView, useLoader } from '@/main'
 
@@ -48,6 +48,9 @@ test('waits for replacement data after a loader redirects', async () => {
 
   redirect.resolve()
   await flushPromises()
+
+  assert(router.route.kind === 'route')
+
   expect(router.route.params.id).toBe('2')
   expect(resumed).not.toHaveBeenCalled()
 
@@ -139,6 +142,8 @@ test('keeps waiting when replacement navigation is aborted', async () => {
   waiting.then(settled, settled)
   redirect.resolve()
   await flushPromises()
+
+  assert(router.route.kind === 'route')
 
   expect(router.route.params.id).toBe('1')
   expect(result.loading.value).toBe(true)

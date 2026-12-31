@@ -19,6 +19,10 @@ export function createRouteUpdate(getRoute: () => ResolvedRoute | null, push: Ro
 
     const [params, options] = args
 
+    if (to.kind === 'rejection') {
+      return push(to.href, options)
+    }
+
     return push(to.name, { ...to.params, ...params }, options)
   }
 

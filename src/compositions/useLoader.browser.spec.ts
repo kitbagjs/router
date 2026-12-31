@@ -351,8 +351,10 @@ describe('fallback loaders', () => {
     await router.start()
     const result = mountConsumer(router, () => useLoader(loader))
 
-    await vi.waitFor(() => expect(router.route.name).toBe('target'))
-    expect(result.data.value).toBe('arrived')
+    await vi.waitFor(() => {
+      expect(router.route.name).toBe('target')
+      expect(result.data.value).toBe('arrived')
+    })
   })
 
   test('replaces the current history entry when the loader calls replace', async () => {
@@ -383,7 +385,11 @@ describe('fallback loaders', () => {
     const denied = createRejection({ name: 'Denied' })
     const loader = createLoader({
       context: [denied],
-      load: (_route, { reject }) => reject('Denied'),
+      load: (route, { reject }) => {
+        if (route.kind === 'route') {
+          reject('Denied')
+        }
+      },
     })
     const route = createRoute({ name: 'home', path: '/' })
     const router = createRouter([route], { initialUrl: '/' })

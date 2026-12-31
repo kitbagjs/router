@@ -72,6 +72,9 @@ export function createRouterRoute({ routerKey, route: initialRoute, push, getRou
   }
 
   const kind = computed(() => route.value.kind)
+  const source = computed(() => {
+    return route.value.kind === 'rejection' ? route.value.source : undefined
+  })
   const status = computed(() => route.value.status)
   const id = computed(() => route.value.id)
   const matched = computed(() => route.value.matched)
@@ -189,9 +192,10 @@ export function createRouterRoute({ routerKey, route: initialRoute, push, getRou
   // data is derived from the route's matches rather than read off the route, so its type cannot be matched here
   const routerRoute = reactive({
     ...internal,
-    kind,
-    status,
     loaders,
+    kind,
+    source,
+    status,
     id,
     matched,
     matches,

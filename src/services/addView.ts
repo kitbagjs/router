@@ -30,7 +30,7 @@ type AddViewParameters = [component: Component | AnyView, options?: ViewOptions]
  */
 export type AddView = (...args: AddViewParameters) => Route
 
-type View = {
+export type View = {
   context?: readonly RouteContext[],
   name: string,
   component: Component,
@@ -39,7 +39,7 @@ type View = {
   transformer: AnyPayloadTransformer | undefined,
 }
 
-export function toView(source: Component | AnyView, options: ViewOptions | undefined): View {
+export function toView(source: Component | AnyView, options?: ViewOptions): View {
   if (!isView(source)) {
     return {
       name: options?.name ?? DEFAULT_VIEW_NAME,
