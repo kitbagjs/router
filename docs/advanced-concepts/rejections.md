@@ -2,6 +2,8 @@
 
 Kitbag Router ships with built in support for rejection handling. Each rejection type you need is registered with a corresponding view, if rejections happen at any point in the router lifecycle the router will handle it.
 
+Rejections are routes selected by `reject()` or, for `NotFound`, when no route matches. They replace the requested route and its layouts while keeping its URL. Rejection names must be unique among routes and rejections.
+
 ## Rejection Types
 
 Creating custom rejections is extremely easily with the [`createRejection`](/api/functions/createRejection) utility. For example, we can add a custom rejection for "AuthNeeded".
@@ -24,6 +26,7 @@ server should respond with while the rejection is in effect, read by [router.ren
 when [server rendering](/advanced-concepts/server-side-rendering). It is optional: a rejection without
 its own responds with the router's [`defaultStatus`](/api/types/RouterOptions#defaultstatus), `200` by default.
 The deprecated `rejectStatus` option still works when `defaultStatus` is not set.
+You can read `router.route.status` without checking `kind`. Normal routes use `defaultStatus`. The deprecated `rejectStatus` option only affects rejections.
 
 <aside class="version-note" role="note">
 
@@ -97,9 +100,13 @@ function maybeAuthNeeded() {
 }
 ```
 
+Call `router.refresh()` to retry the requested URL after resolving the rejection, for example after signing in. Rejections support the same before/after enter, update, and leave hooks as routes, including navigation controls. Global hooks also run for rejections; check `to.kind === 'rejection'` when a guard should skip them. `onRejection` runs before guards, even if navigation is cancelled. Use [`to.source`](/advanced-concepts/hooks#rejection-context) to identify the originally matched route.
+
 ### Get Rejection
 
-Use [`useRejection`](/composables/useRejection), the hook version of [`isRejection`](/api/type-guards/isRejection), to get the current rejection in a rejection component.
+While a rejection is displayed, `router.route` has its own `name` and `kind: 'rejection'`, with no typed URL params. Its `source` contains the originally matched route or `null` if no route matched.
+
+Use [`useRejection`](/composables/useRejection), the hook version of [`isRejection`](/api/type-guards/isRejection), to get the current rejection in a rejection component. It throws if the current destination isn't a rejection or doesn't match the optional name.
 
 ```ts
 import { useRejection } from '@kitbag/router'
@@ -122,11 +129,13 @@ const authNeededRejection = createRejection({...})
 
 The `setTitle` callback is used to set the document title for the rejection. The callback is given the resolved route and a context object. The callback can be async, and should return a string that should be set as the document.title.
 
+The callback receives the rejection as `to`. Rejections do not inherit the requested route's title.
+
 The context object has the following properties:
 
 | Property | Type | Description |
 | -------- | ---- | ----------- |
-| getParentTitle | () => Promise<string \| undefined> | Promise that resolves to the title of the parent route. |
+| getParentTitle | () => Promise<string \| undefined> | Resolves to `undefined` because rejections have no parent route. |
 
 ```ts
 import { createRejection } from '@kitbag/router'
@@ -138,5 +147,15 @@ const authNeededRejection = createRejection({
 
 authNeededRejection.setTitle((to, context) => {
   return `Unauthorized!`
+})
+```
+
+To build on the requested route's title, call `to.source?.getTitle()`. `source` is `null` when no route matched.
+
+```ts
+authNeededRejection.setTitle(async (to) => {
+  const title = await to.source?.getTitle() ?? 'this page'
+
+  return `Sign in to view ${title}`
 })
 ```
