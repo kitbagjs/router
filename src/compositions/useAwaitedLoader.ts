@@ -16,7 +16,15 @@ export function createUseAwaitedLoader(routerKey: InjectionKey<Router>): UseAwai
   const useRouterSuspense = createUseRouterSuspense(routerKey)
 
   return ({ state, loading, signal }) => {
-    const reportError = useRouterSuspense('loader')
+    const boundary = useRouterSuspense()
+
+    function reportError(error: unknown): boolean {
+      if (!boundary || signal.aborted) {
+        return false
+      }
+
+      return boundary.reportError(error, 'loader')
+    }
 
     const loadedData = computed((previous: unknown) => {
       const current = state.value
