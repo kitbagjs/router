@@ -69,7 +69,7 @@ If the hook is `onError`, you'll also have access to the following properties in
 | `to.source` | The original route that was rejected, or `null` if no route matched. Rejecting again preserves the original source. |
 | `from` | The current committed route or rejection, or `null` before the first navigation commits. |
 
-For example, if a guard rejects a navigation from `home` to `billing` with `Denied`, then `to.name` is `'Denied'`, `to.source?.name` is `'billing'`, and `from?.name` is `'home'`. If you previously read `to` to identify the attempted route, use `to.source` instead.
+For example, if a guard rejects a navigation from `home` to `billing` with `Denied`, then `to.name` is `'Denied'`, `to.source?.name` is `'billing'`, and `from?.name` is `'home'`.
 
 <aside class="version-note" role="note">
 
