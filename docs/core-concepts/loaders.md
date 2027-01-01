@@ -80,7 +80,8 @@ Await `useLoader` at the top level of `<script setup>` to use Vue's Suspense.
 const { data: user } = await useLoader(route.loaders.default)
 ```
 
-Use [RouterSuspense](/components/router-suspense) to provide loading and error states.
+Use Vue's [Suspense](https://vuejs.org/guide/built-ins/suspense) for loading and
+[onErrorCaptured](https://vuejs.org/api/composition-api-lifecycle#onerrorcaptured) in a parent component for errors.
 
 ## Named loaders
 

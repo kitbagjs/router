@@ -34,8 +34,8 @@ const user = useLoader(userLoader)
 
 ## Awaiting data
 
-Await `useLoader` inside [RouterSuspense](/components/router-suspense) to use its loading and error
-slots. The awaited result contains `data` and `loading`; `data` has the loader's return type without
+Await `useLoader` inside Vue's [Suspense](https://vuejs.org/guide/built-ins/suspense) to use its fallback slot.
+The awaited result contains `data` and `loading`; `data` has the loader's return type without
 an added `undefined`, and there is no `error` ref.
 
 ```ts

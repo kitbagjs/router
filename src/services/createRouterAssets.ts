@@ -123,7 +123,11 @@ export type RouterAssets<TRouter extends Router> = {
    */
   RouterProgress: ReturnType<typeof createRouterProgress<TRouter>>,
 
-  /** Wraps async content with loading and error slots. @group Components */
+  /**
+   * Wraps async content with loading and error slots.
+   * @deprecated Use Vue's Suspense and onErrorCaptured instead.
+   * @group Components
+   */
   RouterSuspense: ReturnType<typeof createRouterSuspense<TRouter>>,
 
   /**

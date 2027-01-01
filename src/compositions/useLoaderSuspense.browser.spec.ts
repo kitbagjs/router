@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- Verify legacy RouterSuspense support. */
 /* eslint-disable vue/one-component-per-file */
 import { flushPromises, mount } from '@vue/test-utils'
 import { expect, test, vi } from 'vitest'
