@@ -32,7 +32,7 @@ import { RouteNotFoundError } from '@/errors/routeNotFoundError'
 import { createResolvedRoute } from '@/services/createResolvedRoute'
 import { createResolvedRejection } from '@/services/createResolvedRejection'
 import { isResolvedRejection, ResolvedRoute } from '@/types/resolved'
-import { RejectContext, RouterReject } from '@/types/routerReject'
+import { RouterReject } from '@/types/routerReject'
 import { EmptyRouterPlugin, RouterPlugin } from '@/types/routerPlugin'
 import { getRoutesForRouter } from './getRoutesForRouter'
 import { getGlobalHooksForRouter } from './getGlobalHooksForRouter'
@@ -237,7 +237,7 @@ export function createRouter<
       case 'REJECT':
         progress.abort()
         controller.abort()
-        await reject(response.name, { to, from }, url, options)
+        await rejectNavigation(response.name, to, url, options)
 
         return
 
@@ -273,7 +273,7 @@ export function createRouter<
 
       case 'REJECT':
         controller.abort()
-        await reject(response.name, { to, from })
+        await rejectCurrentEntry(response.name, to)
         break
 
       case 'SUCCESS':
@@ -301,7 +301,7 @@ export function createRouter<
     const to = find(url, options) ?? null
 
     if (!to && !isExternal(url)) {
-      return reject('NotFound', { to: null, from: getCurrentRoute() }, url, options)
+      return rejectNavigation('NotFound', null, url, options)
     }
 
     return navigate(to, url, options)
@@ -309,6 +309,11 @@ export function createRouter<
 
   const navigate = activity.wrap(async (to: ResolvedRoute | null, url: string, options: RouterUpdateOptions = {}): Promise<void> => {
     const from = getCurrentRoute()
+
+    if (isResolvedRejection(to)) {
+      hooks.runRejectionHooks({ to, from })
+    }
+
     const external = isExternal(url)
 
     const progress = navigationProgress.begin({
@@ -432,7 +437,7 @@ export function createRouter<
           break
 
         case 'REJECT':
-          reject(response.name, { to, from })
+          rejectCurrentEntry(response.name, to)
           break
 
         case 'ERROR':
@@ -445,7 +450,7 @@ export function createRouter<
             }
 
             if (error instanceof ContextRejectionError) {
-              reject(error.response.name, { to, from })
+              rejectCurrentEntry(error.response.name, to)
               return
             }
 
@@ -552,14 +557,27 @@ export function createRouter<
   }
 
   const routerReject: RouterReject<TOptions['rejections'] | TPlugin['rejections']> = (name) => {
-    return reject(name, { to: getCurrentRoute(), from: null })
+    return rejectCurrentEntry(name, getCurrentRoute())
   }
 
-  async function reject(
+  /**
+   * The resolved source can normalize the URL and omit undeclared state.
+   * Replace the current entry using its original URL and state.
+   */
+  function rejectCurrentEntry(name: string, source: ResolvedRoute | null): Promise<void> {
+    const { location } = history
+
+    return rejectNavigation(name, source, createPath(location), { replace: true, state: location.state })
+  }
+
+  /**
+   * Change the destination without changing how the navigation updates history.
+   */
+  async function rejectNavigation(
     name: string,
-    context: RejectContext,
-    url: string = createPath(history.location),
-    { replace, state, traversal }: HistoryOptions = { replace: true, state: history.location.state },
+    source: ResolvedRoute | null,
+    url: string,
+    { replace, state, traversal }: HistoryOptions,
   ): Promise<void> {
     const rejection = getRejectionByName(name)
 
@@ -568,9 +586,7 @@ export function createRouter<
     }
 
     const href = getUrlPath(url)
-    const route = createResolvedRejection(rejection, { href, state, source: context.to, defaultRejectionStatus })
-
-    hooks.runRejectionHooks(rejection, context)
+    const route = createResolvedRejection(rejection, { href, state, source, defaultRejectionStatus })
 
     return navigate(route, href, { replace, state, traversal })
   }
@@ -667,7 +683,7 @@ export function createRouter<
   }
 
   /**
-   * Restores the server-rendered destination and runs rejection hooks if needed.
+   * Restores the server-rendered destination.
    */
   function getHydratingRoute(payload: RouterPayload, to: ResolvedRoute | null): ResolvedRoute | undefined {
     if (payload.kind === 'reject') {
@@ -677,16 +693,12 @@ export function createRouter<
         return
       }
 
-      hooks.runRejectionHooks(rejection, { to, from: null })
-
       return createResolvedRejection(rejection, { href: initialUrl, state: initialState, source: to, defaultRejectionStatus })
     }
 
     if (to) {
       return to
     }
-
-    hooks.runRejectionHooks(notFoundRejection, { to, from: null })
 
     return createResolvedRejection(notFoundRejection, { href: initialUrl, state: initialState, defaultRejectionStatus })
   }

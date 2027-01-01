@@ -119,6 +119,23 @@ describe('hooks', () => {
 })
 
 describe('rejections', () => {
+  test('rejection hooks receive a resolved rejection and the previous destination', () => {
+    const home = createRoute({ name: 'home', path: '/' })
+    const denied = createRejection({ name: 'Denied' })
+    const router = createRouter([home], { initialUrl: '/', rejections: [denied] })
+
+    router.onRejection((name, { to, from }) => {
+      expectTypeOf(to.kind).toEqualTypeOf<'rejection'>()
+      expectTypeOf(to.name).toEqualTypeOf<typeof name>()
+      expectTypeOf(to.source?.name).toEqualTypeOf<'home' | undefined>()
+      expectTypeOf(from?.name).toEqualTypeOf<'home' | 'Denied' | 'NotFound' | undefined>()
+    })
+
+    denied.onRejection((_name, { to }) => {
+      expectTypeOf(to.name).toEqualTypeOf<'Denied'>()
+    })
+  })
+
   test('built in rejections are valid', () => {
     const _router = createRouter([])
     type Source = Parameters<typeof _router.reject>[0]

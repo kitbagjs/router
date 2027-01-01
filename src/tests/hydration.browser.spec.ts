@@ -55,7 +55,11 @@ test('a payload whose route no longer matches rejects with NotFound', async () =
 
   await router.start()
 
-  expect(onRejection).toHaveBeenCalledWith('NotFound', { to: null, from: null, remove: expect.any(Function) })
+  expect(onRejection).toHaveBeenCalledExactlyOnceWith('NotFound', {
+    to: expect.objectContaining({ kind: 'rejection', name: 'NotFound', href: '/gone', source: null }),
+    from: null,
+    remove: expect.any(Function),
+  })
 })
 
 test('a payload with a rejection is adopted synchronously when the router starts', async () => {
@@ -74,7 +78,17 @@ test('a payload with a rejection is adopted synchronously when the router starts
 
   await ready
 
-  expect(onRejection).toHaveBeenCalledWith('Locked', { to: expect.objectContaining({ name: 'secret' }), from: null, remove: expect.any(Function) })
+  expect(onRejection).toHaveBeenCalledExactlyOnceWith('Locked', {
+    to: expect.objectContaining({
+      kind: 'rejection',
+      name: 'Locked',
+      status: 423,
+      href: '/secret',
+      source: expect.objectContaining({ name: 'secret' }),
+    }),
+    from: null,
+    remove: expect.any(Function),
+  })
 })
 
 test('a rejection payload is restored even when its url has no matching route', async () => {
@@ -89,7 +103,11 @@ test('a rejection payload is restored even when its url has no matching route', 
 
   await router.start()
 
-  expect(onRejection).toHaveBeenCalledWith('Locked', { to: null, from: null, remove: expect.any(Function) })
+  expect(onRejection).toHaveBeenCalledExactlyOnceWith('Locked', {
+    to: expect.objectContaining({ kind: 'rejection', name: 'Locked', href: '/gone', source: null }),
+    from: null,
+    remove: expect.any(Function),
+  })
 })
 
 test('adopting a payload leaves the document title the server rendered', async () => {

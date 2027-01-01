@@ -70,17 +70,25 @@ test('a guard rejection takes over one history entry and a late rejection does n
   expect(router.route.name).toBe('home')
 })
 
-test.each(['/billing', '/missing'] as const)('a cancelled rejection for %s leaves browser history and the current route unchanged', async (url) => {
+test.each([
+  ['/billing', 'Denied'],
+  ['/missing', 'NotFound'],
+] as const)('a cancelled rejection for %s leaves browser history and the current route unchanged', async (url, name) => {
+  const onRejection = vi.fn()
+  const beforeLeaveRejection = vi.fn()
+
   const denied = createRejection({ name: 'Denied' })
   const home = createRoute({ name: 'home', path: '/' })
     .onBeforeRouteLeave((to, { abort }) => {
       if (to?.kind === 'rejection') {
+        beforeLeaveRejection(to)
         abort()
       }
     })
   const billing = createRoute({ name: 'billing', path: '/billing', context: [denied] })
     .onBeforeRouteEnter((_to, { reject }) => reject('Denied'))
   const router = createRouter([home, billing], { initialUrl: '/', historyMode: 'browser' })
+  router.onRejection(onRejection)
   onTestFinished(router.stop)
   await router.start()
 
@@ -88,6 +96,12 @@ test.each(['/billing', '/missing'] as const)('a cancelled rejection for %s leave
 
   await router.push(url)
 
+  expect(onRejection).toHaveBeenCalledBefore(beforeLeaveRejection)
+  expect(onRejection).toHaveBeenCalledExactlyOnceWith(name, {
+    to: beforeLeaveRejection.mock.calls[0][0],
+    from: expect.objectContaining({ kind: 'route', name: 'home' }),
+    remove: expect.any(Function),
+  })
   expect(window.location.pathname).toBe('/')
   expect(window.history.length).toBe(length)
   expect(window.history.state).toEqual(state)
@@ -107,7 +121,16 @@ test('replacing a rejection preserves the original source and unmatched URLs hav
   assert(router.route.kind === 'rejection')
 
   const source = router.route.source
+  const onRejection = vi.fn()
+
+  router.onRejection(onRejection)
   await router.reject('Locked')
+
+  expect(onRejection).toHaveBeenCalledExactlyOnceWith('Locked', {
+    to: expect.objectContaining({ kind: 'rejection', name: 'Locked', source }),
+    from: expect.objectContaining({ kind: 'rejection', name: 'Denied', source }),
+    remove: expect.any(Function),
+  })
   expect(router.route.source).toBe(source)
   expect(router.route.name).toBe('Locked')
   expect(router.route.source?.params.id).toBe('42')
