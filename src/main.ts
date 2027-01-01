@@ -241,7 +241,12 @@ export const ViewTransition = routerAssets.ViewTransition
  */
 export const RouterProgress: RouterAssets<RegisteredRouter>['RouterProgress'] = routerAssets.RouterProgress
 
-/** Wraps async content with loading and error slots. @group Components */
+/**
+ * Wraps async content with loading and error slots.
+ * @deprecated Use Vue's Suspense and onErrorCaptured instead.
+ * @group Components
+ */
+// eslint-disable-next-line @typescript-eslint/no-deprecated -- Keep the legacy component available.
 export const RouterSuspense: RouterAssets<RegisteredRouter>['RouterSuspense'] = routerAssets.RouterSuspense
 
 /**

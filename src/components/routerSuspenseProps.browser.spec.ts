@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- Verify legacy RouterSuspense support. */
 import { flushPromises, mount } from '@vue/test-utils'
 import { expect, test, vi } from 'vitest'
 import { h } from 'vue'

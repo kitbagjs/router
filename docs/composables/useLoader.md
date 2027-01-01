@@ -34,16 +34,18 @@ const user = useLoader(userLoader)
 
 ## Awaiting data
 
-Await `useLoader` inside [RouterSuspense](/components/router-suspense) to use its loading and error
-slots. The awaited result contains `data` and `loading`; `data` has the loader's return type without
-an added `undefined`, and there is no `error` ref.
+Await `useLoader` to wait for the initial load to complete.
 
 ```ts
 const { data: user, loading } = await useLoader(userLoader)
 ```
 
+The returned `data` has the loader's return type without an added `undefined`, and there is no `error` ref.
+
 During subsequent loads, `data` retains its last successful value until the replacement is ready.
-Failures after a successful await are handled by the surrounding error boundary.
+Errors propagate through Vue's error handling.
+
+See [Using Suspense with RouterView](/components/router-view#suspense).
 
 ## Loader attachments
 

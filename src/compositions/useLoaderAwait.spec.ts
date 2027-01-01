@@ -72,6 +72,7 @@ test('forwards server loader failures without leaving rendering pending', async 
   const errorSlot = vi.fn(() => h('p', 'failed'))
   const appErrorHandler = vi.fn()
   const app = createSSRApp({
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- Verify legacy RouterSuspense support.
     render: () => h(RouterSuspense, null, { default: () => h(consumer), error: errorSlot }),
   })
   app.config.errorHandler = appErrorHandler

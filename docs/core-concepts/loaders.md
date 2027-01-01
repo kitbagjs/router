@@ -64,6 +64,8 @@ const { data: user } = useLoader(route.loaders.default)
 </template>
 ```
 
+You can also [await the loader](/composables/useLoader#awaiting-data) to wait for the initial data before rendering.
+
 [Register your router](/core-concepts/type-safety#registration) to get the correct route names and data types when using `useRoute`.
 
 <aside class="version-note" role="note">
@@ -71,16 +73,6 @@ const { data: user } = useLoader(route.loaders.default)
 **Version note:** Component reads of `route.data` were deprecated in [0.31.0](/upgrading/0.31.0#component-loader-data).
 
 </aside>
-
-## Suspense
-
-Await `useLoader` at the top level of `<script setup>` to use Vue's Suspense.
-
-```ts
-const { data: user } = await useLoader(route.loaders.default)
-```
-
-Use [RouterSuspense](/components/router-suspense) to provide loading and error states.
 
 ## Named loaders
 

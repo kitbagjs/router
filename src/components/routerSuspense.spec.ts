@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- Verify legacy RouterSuspense support. */
 /* eslint-disable vue/one-component-per-file */
 import { expect, test, vi } from 'vitest'
 import { createSSRApp, defineComponent, h } from 'vue'

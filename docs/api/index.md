@@ -43,7 +43,7 @@
 
 - [RouterLink](components/RouterLink.md)
 - [RouterProgress](components/RouterProgress.md)
-- [RouterSuspense](components/RouterSuspense.md)
+- [~~RouterSuspense~~](components/RouterSuspense.md)
 - [RouterView](components/RouterView.md)
 - [ViewTransition](components/ViewTransition.md)
 

@@ -63,7 +63,7 @@ async function organizeFilesByGroup() {
         const content = await fs.readFile(fullPath, 'utf8')
 
         // Extract group from H1 heading
-        const match = content.match(/^# ([^:]+):/m)
+        const match = content.match(/^# (?:~~)?([^:]+):/m)
         if (match) {
           const group = match[1].trim()
           const folderName = group.toLowerCase().replace(/\s+/g, '-')
