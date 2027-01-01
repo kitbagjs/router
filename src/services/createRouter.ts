@@ -666,13 +666,11 @@ export function createRouter<
       return
     }
 
+    const values = decodePayloadValues(route, payload.values, transformer)
+
     const store = navigation.createStore()
 
-    if (payload.kind === 'success') {
-      const values = decodePayloadValues(route, payload.values, transformer)
-
-      store.setEntries(values)
-    }
+    store.setEntries(values)
 
     await navigate(route, initialUrl, {
       replace: true,
@@ -761,6 +759,7 @@ export function createRouter<
 
     const title = await getTitle()
     const resolved = routerRoute.getResolvedRoute()
+    const { values, failures } = encodePayloadValues(resolved, navigation.getEntries(), transformer)
 
     if (isResolvedRejection(resolved)) {
       return {
@@ -768,11 +767,10 @@ export function createRouter<
         status: resolved.status,
         rejection: resolved.name,
         title,
-        payload: payloadToScript({ kind: 'reject', url: initialUrl, rejection: resolved.name }),
+        failures,
+        payload: payloadToScript({ kind: 'reject', url: initialUrl, rejection: resolved.name, values }),
       }
     }
-
-    const { values, failures } = encodePayloadValues(resolved, navigation.active.value?.store.getEntries() ?? [], transformer)
 
     return {
       kind: 'success',
