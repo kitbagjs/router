@@ -70,11 +70,6 @@ type HistoryOptions = {
   state?: any,
 }
 
-type RejectOptions = HistoryOptions & {
-  url: string,
-  source: ResolvedRoute | null,
-}
-
 type RouterUpdateOptions = HistoryOptions & {
   navigation?: NavigationBehavior,
   prefetch?: ComputationStore,
@@ -242,7 +237,7 @@ export function createRouter<
       case 'REJECT':
         progress.abort()
         controller.abort()
-        await reject(response.name, { ...options, url, source: to })
+        await rejectNavigation(response.name, to, url, options)
 
         return
 
@@ -278,7 +273,7 @@ export function createRouter<
 
       case 'REJECT':
         controller.abort()
-        await rejectCurrent(response.name, to)
+        await rejectCurrentEntry(response.name, to)
         break
 
       case 'SUCCESS':
@@ -306,7 +301,7 @@ export function createRouter<
     const to = find(url, options) ?? null
 
     if (!to && !isExternal(url)) {
-      return reject('NotFound', { ...options, url, source: null })
+      return rejectNavigation('NotFound', null, url, options)
     }
 
     return navigate(to, url, options)
@@ -442,7 +437,7 @@ export function createRouter<
           break
 
         case 'REJECT':
-          rejectCurrent(response.name, to)
+          rejectCurrentEntry(response.name, to)
           break
 
         case 'ERROR':
@@ -455,7 +450,7 @@ export function createRouter<
             }
 
             if (error instanceof ContextRejectionError) {
-              rejectCurrent(error.response.name, to)
+              rejectCurrentEntry(error.response.name, to)
               return
             }
 
@@ -562,21 +557,34 @@ export function createRouter<
   }
 
   const routerReject: RouterReject<TOptions['rejections'] | TPlugin['rejections']> = (name) => {
-    return rejectCurrent(name, getCurrentRoute())
+    return rejectCurrentEntry(name, getCurrentRoute())
   }
 
-  function rejectCurrent(name: string, source: ResolvedRoute | null): Promise<void> {
-    return reject(name, { url: createPath(history.location), state: history.location.state, replace: true, source })
+  /**
+   * The resolved source can normalize the URL and omit undeclared state.
+   * Replace the current entry using its original URL and state.
+   */
+  function rejectCurrentEntry(name: string, source: ResolvedRoute | null): Promise<void> {
+    const { location } = history
+
+    return rejectNavigation(name, source, createPath(location), { replace: true, state: location.state })
   }
 
-  async function reject(name: string, options: RejectOptions): Promise<void> {
+  /**
+   * Change the destination without changing how the navigation updates history.
+   */
+  async function rejectNavigation(
+    name: string,
+    source: ResolvedRoute | null,
+    url: string,
+    { replace, state, traversal }: HistoryOptions,
+  ): Promise<void> {
     const rejection = getRejectionByName(name)
 
     if (!rejection) {
       return
     }
 
-    const { url, source, state, replace, traversal } = options
     const href = getUrlPath(url)
     const route = createResolvedRejection(rejection, { href, state, source, defaultRejectionStatus })
 

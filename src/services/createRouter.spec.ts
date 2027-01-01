@@ -874,6 +874,26 @@ describe('router.onError', () => {
 })
 
 describe('router.onRejection', () => {
+  test('router.reject preserves the original URL and undeclared history state', async () => {
+    const initialUrl = '/search?q=a%20b'
+    const state = { visit: 42 }
+    const history = createRouterHistoryUtilities.createRouterHistory({ initialUrl, mode: 'memory', listener: vi.fn() })
+
+    history.replace(initialUrl, state)
+    vi.spyOn(createRouterHistoryUtilities, 'createRouterHistory').mockReturnValueOnce(history)
+
+    const search = createRoute({ name: 'search', path: '/search' }).addView(component)
+    const router = createRouter([search], { initialUrl })
+
+    await router.start()
+    await router.reject('NotFound')
+
+    expect(router.route).toMatchObject({ kind: 'rejection', href: initialUrl, state })
+    expect(history.location).toMatchObject({ search: '?q=a%20b', state })
+
+    router.stop()
+  })
+
   test('router.reject passes the resolved rejection as to and the current route as from', async () => {
     const onRejection = vi.fn()
 
