@@ -1697,7 +1697,11 @@ describe('router.render response', () => {
     const route = createRoute({ name: 'route', path: '/' }).addView(component)
     const router = createRouter([route], { ssr: true, initialUrl: '/', rejections: [locked] })
 
-    router.onBeforeRouteEnter((_to, { reject }) => reject('Locked'))
+    router.onBeforeRouteEnter((to, { reject }) => {
+      if (to.kind !== 'rejection') {
+        reject('Locked')
+      }
+    })
 
     const result = rendered(await router.render())
 
@@ -1736,7 +1740,11 @@ describe('router.render response', () => {
     const router = createRouter([route], { ssr: true, initialUrl: '/', rejections: [locked] })
 
     if (kind === 'reject') {
-      router.onBeforeRouteEnter((_to, { reject }) => reject('Locked'))
+      router.onBeforeRouteEnter((to, { reject }) => {
+        if (to.kind !== 'rejection') {
+          reject('Locked')
+        }
+      })
     }
 
     const settled = vi.fn()
@@ -1770,7 +1778,11 @@ describe('router.render response', () => {
     const router = createRouter([route], { ssr: true, initialUrl: '/', rejections: [locked] })
 
     if (kind === 'reject') {
-      router.onBeforeRouteEnter((_to, { reject }) => reject('Locked'))
+      router.onBeforeRouteEnter((to, { reject }) => {
+        if (to.kind !== 'rejection') {
+          reject('Locked')
+        }
+      })
     }
 
     await expect(router.render()).rejects.toBe(failure)
@@ -1800,7 +1812,11 @@ describe('router.render response', () => {
 
     const router = createRouter([route], { ssr: true, initialUrl: '/', rejections: [locked] })
 
-    router.onBeforeRouteEnter((_to, { reject }) => reject('Locked'))
+    router.onBeforeRouteEnter((to, { reject }) => {
+      if (to.kind !== 'rejection') {
+        reject('Locked')
+      }
+    })
 
     await router.start()
 
@@ -1912,7 +1928,11 @@ describe('router.render response', () => {
     const route = createRoute({ name: 'route', path: '/' }).addView(component)
     const router = createRouter([route], { ssr: true, initialUrl: '/', rejections: [rejection] })
 
-    router.onBeforeRouteEnter((_to, { reject }) => {
+    router.onBeforeRouteEnter((to, { reject }) => {
+      if (to.kind === 'rejection') {
+        return
+      }
+
       reject('Unauthorized')
     })
 
@@ -1928,7 +1948,11 @@ describe('router.render response', () => {
     const route = createRoute({ name: 'route', path: '/' }).addView(component)
     const router = createRouter([route], { ssr: true, initialUrl: '/', rejections: [rejection] })
 
-    router.onBeforeRouteEnter((_to, { reject }) => {
+    router.onBeforeRouteEnter((to, { reject }) => {
+      if (to.kind === 'rejection') {
+        return
+      }
+
       reject('Locked')
     })
 
@@ -1967,7 +1991,11 @@ describe('router.render response', () => {
     const route = createRoute({ name: 'route', path: '/' }).addView(component)
     const router = createRouter([route], { ssr: true, initialUrl: '/', rejections: [rejection], ...options })
 
-    router.onBeforeRouteEnter((_to, { reject }) => {
+    router.onBeforeRouteEnter((to, { reject }) => {
+      if (to.kind === 'rejection') {
+        return
+      }
+
       reject('Locked')
     })
 
@@ -1985,7 +2013,11 @@ describe('router.render response', () => {
     const route = createRoute({ name: 'route', path: '/' }).addView(component)
     const router = createRouter([route], { ssr: true, initialUrl: '/', rejections: [rejection], defaultStatus: 403 })
 
-    router.onBeforeRouteEnter((_to, { reject }) => {
+    router.onBeforeRouteEnter((to, { reject }) => {
+      if (to.kind === 'rejection') {
+        return
+      }
+
       reject('Locked')
     })
 
