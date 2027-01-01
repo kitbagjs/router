@@ -1013,7 +1013,12 @@ describe('a url that matches no route', () => {
 
     expect(onRejection).toHaveBeenCalledWith('NotFound', {
       remove: expect.any(Function),
-      to: expect.objectContaining({ kind: 'rejection', name: 'NotFound', href: '/does-not-exist', source: null }),
+      to: expect.objectContaining({
+        kind: 'rejection',
+        name: 'NotFound',
+        href: '/does-not-exist',
+        source: null,
+      }),
       from: null,
     })
   })
