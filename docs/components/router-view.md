@@ -37,6 +37,28 @@ const dashboard = createRoute({
 | route | [`RouterRoute`](/api/types/RouterRoute) | The current route or rejection |
 | component | `VNode \| null` | The component to render |
 
+## Suspense
+
+Place Vue's [`Suspense`](https://vuejs.org/guide/built-ins/suspense) inside the `RouterView` slot so the route component is its direct child. Wrapping `RouterView` instead works on the first render, but Vue won't suspend again when only the component inside it changes.
+
+```vue
+<template>
+  <RouterView v-slot="{ component }">
+    <Suspense v-if="component">
+      <component :is="component" />
+
+      <template #fallback>
+        <p>Loading…</p>
+      </template>
+    </Suspense>
+  </RouterView>
+</template>
+```
+
+On the first load, Vue shows the fallback while the async component resolves. On subsequent navigations, Vue keeps the previous component visible until its replacement is ready. Set `:timeout="0"` on `Suspense` to show the fallback immediately instead.
+
+For nested routes, use this pattern on the `RouterView` inside the layout so the layout stays mounted while the child view loads.
+
 ## Transitions
 
 The default slot can be used to layer in a [Vue transition](https://vuejs.org/guide/built-ins/transition.html) if desired. For animations driven by the browser's View Transitions API instead, see [View Transitions](/advanced-concepts/view-transitions). The two do not mix.
