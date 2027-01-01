@@ -44,7 +44,7 @@ export function createComponentPropsWrapper(routerKey: InjectionKey<Router>, { i
 
       const isServerRendering = useIsServerRendering()
       const hasSuspenseBoundary = useHasSuspenseBoundary()
-      const reportError = useRouterSuspense('props')
+      const boundary = useRouterSuspense()
       const props = computed<PropsResponse | undefined>((previous) => {
         if (!active.value.route) {
           return previous
@@ -60,16 +60,21 @@ export function createComponentPropsWrapper(routerKey: InjectionKey<Router>, { i
         return getRouteProps(store, { depth, name }, route)
       })
 
-      watch(props, async (props) => {
-        const owner = active.value
-        const result = await props
-        const current = navigation.active.value
-
-        if (current !== owner || result?.kind !== 'error') {
+      watch(props, (result) => {
+        if (isServerRendering || isPromise(result) || result?.kind !== 'error') {
           return
         }
 
-        reportError(result.error)
+        if (navigation.active.value !== active.value) {
+          return
+        }
+
+        if (boundary) {
+          boundary.reportError(result.error, 'props')
+          return
+        }
+
+        throw result.error
       }, { immediate: true, flush: 'post' })
 
       return () => {
