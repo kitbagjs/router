@@ -242,8 +242,6 @@ export function createRouter<
         return
 
       case 'SUCCESS':
-        updateHistory(url, options)
-
         return
 
       default:
@@ -333,10 +331,21 @@ export function createRouter<
         return
       }
 
+      // External destinations leave the page without committing a local route.
+      if (external) {
+        updateHistory(url, options)
+      }
+
       if (transition) {
         viewTransitions.prepare(transition)
       } else {
         viewTransitions.reset()
+      }
+    }
+
+    function commitHistory(): void {
+      if (!options.hydrating) {
+        updateHistory(url, options)
       }
     }
 
@@ -374,6 +383,7 @@ export function createRouter<
         commit: !external,
         prepare: !options.hydrating && (Boolean(transition) || isBlockingNavigation),
         transition: transition ? viewTransitions.start : undefined,
+        beforeCommit: commitHistory,
         onCommit: commitNavigation,
         onResponse: (response) => onNavigationResponse({ response, to, from }),
       })

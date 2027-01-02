@@ -225,6 +225,35 @@ describe('route commitment', () => {
     )
   })
 
+  test.each(['push', 'replace'] as const)('a superseded blocking %s leaves the current history entry intact', async (method) => {
+    const started = Promise.withResolvers<void>()
+    const home = createRoute({ name: 'home', path: '/' })
+    const slow = createRoute({ name: 'slow', path: '/slow', navigation: 'blocking' })
+      .addLoader(() => {
+        started.resolve()
+        return new Promise(() => {})
+      })
+    const blocked = createRoute({ name: 'blocked', path: '/blocked' })
+      .onBeforeRouteEnter((_to, { abort }) => abort())
+    const router = createRouter([home, slow, blocked], { initialUrl: '/', historyMode: 'browser' })
+
+    await router.start()
+
+    const { state, length } = window.history
+    const pending = router[method]('/slow')
+
+    await started.promise
+    await router.push('/blocked')
+    await pending
+
+    expect(router.route.href).toBe('/')
+    expect(window.location.pathname).toBe('/')
+    expect(window.history.state).toEqual(state)
+    expect(window.history.length).toBe(length)
+
+    router.stop()
+  })
+
   test('stopping the router releases a blocked navigation', async () => {
     const home = createRoute({ name: 'home', path: '/' })
     const page = createRoute({ name: 'page', path: '/page', navigation: 'blocking' })
