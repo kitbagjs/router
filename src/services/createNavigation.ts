@@ -16,6 +16,7 @@ export type NavigationOptions<TResolved extends ResolvedRoute = ResolvedRoute> =
   compute: (store: ComputationStore) => Promise<unknown>[],
   before?: (controller: AbortController) => MaybePromise<void>,
   after?: (controller: AbortController) => MaybePromise<void>,
+  beforeCommit?: () => void,
   onCommit: (work: Promise<unknown>[], controller: AbortController) => void,
   onResponse?: (response: ComputationResponse) => MaybePromise<void>,
   commit?: boolean,
@@ -28,7 +29,7 @@ type CreateNavigationOptions<TResolved extends ResolvedRoute> = NavigationOption
   activate: (navigation: Navigation<TResolved>) => void,
 }
 
-export function createNavigation<TResolved extends ResolvedRoute>({ route, compute: computeValues, store, before, after, onCommit, onResponse, commit: shouldCommit = true, prepare: shouldPrepare, transition, activate }: CreateNavigationOptions<TResolved>): Navigation<TResolved> {
+export function createNavigation<TResolved extends ResolvedRoute>({ route, compute: computeValues, store, before, after, beforeCommit, onCommit, onResponse, commit: shouldCommit = true, prepare: shouldPrepare, transition, activate }: CreateNavigationOptions<TResolved>): Navigation<TResolved> {
   const controller = new AbortController()
   const isAborted = (): boolean => controller.signal.aborted
 
@@ -58,6 +59,8 @@ export function createNavigation<TResolved extends ResolvedRoute>({ route, compu
       return
     }
 
+    // A failed history write must leave the active navigation and its computations intact.
+    beforeCommit?.()
     activate(navigation)
     store.activate(onResponse)
     const work = compute()
